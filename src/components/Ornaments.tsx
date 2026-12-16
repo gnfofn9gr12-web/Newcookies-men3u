@@ -47,8 +47,8 @@ export const SectionBanner: React.FC<{
   const bannerBody = (
     <>
       <div className="h-[1px] flex-1 bg-gradient-to-l from-[#c89d3c] to-transparent opacity-80" />
-      <div className="relative mx-2 px-6 py-1 rounded-full border border-[#c89d3c] bg-gradient-to-b from-[#45193b] via-[#34112c] to-[#230a1e] shadow-[inset_0_1px_0_rgba(246,223,143,0.3),0_2px_8px_rgba(0,0,0,0.45)]">
-        <span className="block text-sm sm:text-[15px] font-bold text-[#f4dc8a] tracking-wide whitespace-nowrap">
+      <div className="print-poster-banner-pill relative mx-2 px-6 py-1 rounded-full border border-[#c89d3c] bg-gradient-to-b from-[#45193b] via-[#34112c] to-[#230a1e] shadow-[inset_0_1px_0_rgba(246,223,143,0.3),0_2px_8px_rgba(0,0,0,0.45)]">
+        <span className="print-poster-banner-text block text-sm sm:text-[15px] font-bold text-[#f4dc8a] tracking-wide whitespace-nowrap">
           {title}
         </span>
       </div>
@@ -62,7 +62,7 @@ export const SectionBanner: React.FC<{
         type="button"
         onClick={onClick}
         title={`تعديل عنوان قسم "${title}"`}
-        className="w-full relative flex items-center justify-center my-1.5 px-2 rounded-md hover:bg-[#d4af37]/10 transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-[#f6df8f]"
+        className="print-poster-banner w-full relative flex items-center justify-center my-1.5 px-2 rounded-md hover:bg-[#d4af37]/10 transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-[#f6df8f]"
       >
         {bannerBody}
       </button>
@@ -70,7 +70,7 @@ export const SectionBanner: React.FC<{
   }
 
   return (
-    <div className="relative flex items-center justify-center my-1.5 px-2">
+    <div className="print-poster-banner relative flex items-center justify-center my-1.5 px-2">
       {bannerBody}
     </div>
   );
@@ -78,7 +78,7 @@ export const SectionBanner: React.FC<{
 
 export const DiamondDivider: React.FC = () => {
   return (
-    <div className="flex items-center justify-center gap-2 my-2.5 px-3" aria-hidden="true">
+    <div className="print-poster-divider flex items-center justify-center gap-2 my-2.5 px-3" aria-hidden="true">
       <div className="h-[1px] flex-1 bg-gradient-to-l from-[#c89d3c]/85 to-transparent" />
       <div className="w-2 h-2 rotate-45 bg-[#f4dc8a] border border-[#9e7b2b]" />
       <div className="h-[1px] flex-1 bg-gradient-to-r from-[#c89d3c]/85 to-transparent" />

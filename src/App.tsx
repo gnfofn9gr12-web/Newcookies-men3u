@@ -357,7 +357,7 @@ export default function App() {
   };
 
   return (
-    <div dir="rtl" className="min-h-screen bg-[#120710] text-[#fdf7ea] flex flex-col">
+    <div dir="rtl" className="print-app-shell min-h-screen bg-[#120710] text-[#fdf7ea] flex flex-col">
       {/* Top Navigation Bar */}
       <header className="no-print sticky top-0 z-30 bg-[#180816]/95 backdrop-blur border-b border-[#d4af37]/25 px-3 sm:px-8 py-2">
         <div className="max-w-[1200px] mx-auto flex items-center justify-between gap-3 sm:gap-8">

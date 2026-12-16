@@ -75,7 +75,7 @@ const MenuColumnTable: React.FC<MenuColumnTableProps> = ({
   return (
     <div className="w-full">
       {showHeader && (
-        <div className="grid grid-cols-[1fr_1px_62px] items-stretch border-b border-[#c89d3c]/70 text-[13px] font-bold text-[#f4dc8a]">
+        <div className="print-poster-table-head grid grid-cols-[1fr_1px_62px] items-stretch border-b border-[#c89d3c]/70 text-[13px] font-bold text-[#f4dc8a]">
           <span className="text-center pb-1">الصنف</span>
           <span className="w-[1px] bg-[#c89d3c]/55 self-stretch" aria-hidden="true" />
           <span className="text-center pb-1">السعر</span>
@@ -98,18 +98,18 @@ const MenuColumnTable: React.FC<MenuColumnTableProps> = ({
                   type="button"
                   onClick={() => onSelectItemForEdit(item)}
                   title={`اضغط لتعديل "${item.name}"`}
-                  className={`w-full grid grid-cols-[1fr_1px_62px] items-center transition-colors rounded-sm cursor-pointer hover:bg-[#d4af37]/18 focus-visible:outline-2 focus-visible:outline-[#f6df8f] ${
+                  className={`print-poster-row w-full grid grid-cols-[1fr_1px_62px] items-center transition-colors rounded-sm cursor-pointer hover:bg-[#d4af37]/18 focus-visible:outline-2 focus-visible:outline-[#f6df8f] ${
                     isMatch ? 'bg-[#d4af37]/25' : ''
                   } ${isDimmed ? 'opacity-35' : ''}`}
                 >
-                  <span className="px-1.5 py-[2.5px] text-center text-[12.5px] sm:text-[13px] font-semibold text-[#f7f5f7] leading-snug">
+                  <span className="print-poster-row-text px-1.5 py-[2.5px] text-center text-[12.5px] sm:text-[13px] font-semibold text-[#f7f5f7] leading-snug">
                     {item.name}
                   </span>
                   <span
                     className="h-full w-[1px] bg-[#c89d3c]/55 self-stretch"
                     aria-hidden="true"
                   />
-                  <span className="py-[2.5px] text-center text-[12.5px] sm:text-[13px] font-semibold text-[#f7f5f7] tabular-nums">
+                  <span className="print-poster-row-text py-[2.5px] text-center text-[12.5px] sm:text-[13px] font-semibold text-[#f7f5f7] tabular-nums">
                     {formatPrice(item.price)}
                   </span>
                 </button>
@@ -148,13 +148,21 @@ export const MenuPoster: React.FC<MenuPosterProps> = ({
     settings.backgroundMode === 'hero' && bgSrc === DEFAULT_MENU_IMAGE;
   const hasCustomLogo = Boolean(resolvedLogoUrl && !logoError);
   const overlayAlpha = Math.max(0, Math.min(0.9, settings.overlayOpacity / 100));
+  const maxColRows = Math.max(
+    grouped.easternRight.length,
+    grouped.easternMiddle.length + grouped.easternMixed.length + 2,
+    grouped.western.length + grouped.tortes.length + 3
+  );
+  const printZoom =
+    maxColRows > 40 ? Math.max(0.62, 1020 / (275 + maxColRows * 19.5)).toFixed(3) : '1';
 
   return (
     <section
       id="menu-poster-export"
       data-testid="menu-poster"
       dir="rtl"
-      className="relative w-full max-w-[960px] mx-auto overflow-hidden rounded-sm bg-[#1d0919] text-[#fdf7ea] shadow-[0_24px_80px_rgba(0,0,0,0.75)] border-2 border-[#c89d3c]"
+      style={{ '--print-zoom': printZoom } as React.CSSProperties}
+      className="print-menu-poster relative w-full max-w-[960px] mx-auto overflow-hidden rounded-sm bg-[#1d0919] text-[#fdf7ea] shadow-[0_24px_80px_rgba(0,0,0,0.75)] border-2 border-[#c89d3c]"
     >
       {/* Full Background Mode Image */}
       {settings.backgroundMode === 'full' && (
@@ -248,7 +256,7 @@ export const MenuPoster: React.FC<MenuPosterProps> = ({
       )}
 
       {/* Inner Gold Frame & Corner Filigree */}
-      <div className="relative z-10 m-2 sm:m-3 border border-[#c89d3c]/70 px-3 pt-1 pb-3 sm:px-5 sm:pt-1.5 sm:pb-4">
+      <div className="print-poster-frame relative z-10 m-2 sm:m-3 border border-[#c89d3c]/70 px-3 pt-1 pb-3 sm:px-5 sm:pt-1.5 sm:pb-4">
         {!isDefaultHeroArtwork && (
           <>
             <CornerFiligree position="top-right" />
@@ -260,7 +268,7 @@ export const MenuPoster: React.FC<MenuPosterProps> = ({
 
         {/* Header Title & Centered Brand Logo */}
         <header
-          className={`relative flex flex-col items-center justify-start text-center ${
+          className={`print-poster-header relative flex flex-col items-center justify-start text-center ${
             isDefaultHeroArtwork
               ? 'h-[78px] sm:h-[188px] pb-0.5'
               : 'min-h-[120px] sm:min-h-[175px] pb-3'
@@ -272,7 +280,7 @@ export const MenuPoster: React.FC<MenuPosterProps> = ({
             title="اضغط لتعديل العنوان الرئيسي"
             className="rounded-md px-3 py-0 sm:py-0.5 -mt-0.5 sm:mt-0 hover:bg-[#d4af37]/15 transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-[#f6df8f]"
           >
-            <h1 className="font-amiri text-[12px] sm:text-[28px] font-bold text-[#f4dc8a] drop-shadow-[0_2px_8px_rgba(0,0,0,0.95)] leading-tight">
+            <h1 className="print-poster-title font-amiri text-[12px] sm:text-[28px] font-bold text-[#f4dc8a] drop-shadow-[0_2px_8px_rgba(0,0,0,0.95)] leading-tight">
               {settings.title}
             </h1>
           </button>
@@ -319,9 +327,9 @@ export const MenuPoster: React.FC<MenuPosterProps> = ({
         </header>
 
         {/* Three-Column Stepped Menu Body (RTL: Right -> Middle -> Left) */}
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-3 items-stretch mt-1">
+        <div className="print-poster-grid grid grid-cols-1 md:grid-cols-3 gap-3 items-stretch mt-1">
           {/* Column 1 (Right): حلويات شرقية */}
-          <div className="rounded-sm border border-[#c89d3c]/65 bg-[#1b0818]/84 px-2.5 py-2 flex flex-col">
+          <div className="print-poster-col rounded-sm border border-[#c89d3c]/65 bg-[#1b0818]/84 px-2.5 py-2 flex flex-col">
             <SectionBanner
               title={settings.sectionTitles.easternRight}
               onClick={() => onSelectBrandingTarget('section_easternRight')}
@@ -334,7 +342,7 @@ export const MenuPoster: React.FC<MenuPosterProps> = ({
           </div>
 
           {/* Column 2 (Middle - stepped slightly lower under New Cookies logo): حلويات شرقية + كيلو مشكل */}
-          <div className="md:mt-5 rounded-sm border border-[#c89d3c]/65 bg-[#1b0818]/84 px-2.5 py-2 flex flex-col">
+          <div className="print-poster-col print-poster-col-mid md:mt-5 rounded-sm border border-[#c89d3c]/65 bg-[#1b0818]/84 px-2.5 py-2 flex flex-col">
             <SectionBanner
               title={settings.sectionTitles.easternMiddle}
               onClick={() => onSelectBrandingTarget('section_easternMiddle')}
@@ -364,7 +372,7 @@ export const MenuPoster: React.FC<MenuPosterProps> = ({
           </div>
 
           {/* Column 3 (Left): حلويات غربية + تورت */}
-          <div className="rounded-sm border border-[#c89d3c]/65 bg-[#1b0818]/84 px-2.5 py-2 flex flex-col gap-3">
+          <div className="print-poster-col print-poster-col-left rounded-sm border border-[#c89d3c]/65 bg-[#1b0818]/84 px-2.5 py-2 flex flex-col gap-3">
             <div>
               <SectionBanner
                 title={settings.sectionTitles.western}
@@ -392,7 +400,7 @@ export const MenuPoster: React.FC<MenuPosterProps> = ({
         </div>
 
         {/* Footer */}
-        <footer className="mt-3.5 pt-2.5 flex flex-col items-center justify-center text-center gap-0.5">
+        <footer className="print-poster-footer mt-3.5 pt-2.5 flex flex-col items-center justify-center text-center gap-0.5">
           {settings.footerText && (
             <button
               type="button"
@@ -401,7 +409,7 @@ export const MenuPoster: React.FC<MenuPosterProps> = ({
               className="rounded px-2 py-0.5 hover:bg-[#d4af37]/15 transition-colors cursor-pointer"
             >
               <p
-                className="font-brand-serif italic text-base sm:text-lg text-[#f4dc8a] tracking-wide"
+                className="print-poster-footer-text font-brand-serif italic text-base sm:text-lg text-[#f4dc8a] tracking-wide"
                 dir="ltr"
               >
                 {settings.footerText}
@@ -413,7 +421,7 @@ export const MenuPoster: React.FC<MenuPosterProps> = ({
               type="button"
               onClick={() => onSelectBrandingTarget('phone')}
               title="اضغط لتعديل رقم الهاتف"
-              className="inline-flex items-center gap-1.5 rounded px-2 py-0.5 text-base sm:text-lg font-bold text-[#f4dc8a] tabular-nums hover:bg-[#d4af37]/15 transition-colors cursor-pointer"
+              className="print-poster-footer-text inline-flex items-center gap-1.5 rounded px-2 py-0.5 text-base sm:text-lg font-bold text-[#f4dc8a] tabular-nums hover:bg-[#d4af37]/15 transition-colors cursor-pointer"
               dir="ltr"
             >
               <Phone className="w-4 h-4 text-[#f4dc8a]" aria-hidden="true" />

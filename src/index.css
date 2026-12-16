@@ -24,24 +24,34 @@
   font-family: 'Playfair Display', Georgia, serif;
 }
 
-/* Print Styles: Clean single-sheet menu printing */
+/* Print Styles: Guaranteed single-page A4 menu printing */
 @media print {
   @page {
     size: A4 portrait;
-    margin: 4mm;
+    margin: 3mm;
   }
 
   html,
   body {
-    background: #1a0918 !important;
+    background: #120710 !important;
     -webkit-print-color-adjust: exact !important;
     print-color-adjust: exact !important;
     margin: 0 !important;
     padding: 0 !important;
+    width: 100% !important;
+    height: auto !important;
+    min-height: 0 !important;
+    overflow: hidden !important;
   }
 
   .no-print {
     display: none !important;
+  }
+
+  .print-app-shell {
+    min-height: 0 !important;
+    height: auto !important;
+    display: block !important;
   }
 
   .print-only-container {
@@ -52,10 +62,123 @@
     box-shadow: none !important;
   }
 
+  .print-only-container > div {
+    max-width: 100% !important;
+    margin: 0 !important;
+  }
+
   #menu-poster-export {
     width: 100% !important;
     max-width: 100% !important;
     box-shadow: none !important;
-    break-inside: avoid;
+    margin: 0 auto !important;
+    break-inside: avoid !important;
+    page-break-inside: avoid !important;
+  }
+
+  /* Original image view: fit strictly within 1 A4 page */
+  [data-testid='original-menu-preview'] {
+    width: fit-content !important;
+    max-width: 100% !important;
+    margin: 0 auto !important;
+    box-shadow: none !important;
+    break-inside: avoid !important;
+    page-break-inside: avoid !important;
+  }
+
+  [data-testid='original-menu-preview'] img {
+    width: auto !important;
+    max-width: 100% !important;
+    height: auto !important;
+    max-height: 287mm !important;
+    object-fit: contain !important;
+    display: block !important;
+    margin: 0 auto !important;
+  }
+
+  /* Interactive 3-column poster: force 3-column layout and fit cleanly onto 1 A4 page */
+  .print-menu-poster {
+    zoom: var(--print-zoom, 1);
+  }
+
+  .print-poster-frame {
+    margin: 6px !important;
+    padding: 5px 10px 8px !important;
+  }
+
+  .print-poster-header {
+    height: 156px !important;
+    min-height: 156px !important;
+    padding-bottom: 2px !important;
+  }
+
+  .print-poster-title {
+    font-size: 22px !important;
+  }
+
+  .print-poster-grid {
+    display: grid !important;
+    grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+    gap: 8px !important;
+    margin-top: 2px !important;
+  }
+
+  .print-poster-col {
+    padding: 6px 8px !important;
+  }
+
+  .print-poster-col-mid {
+    margin-top: 18px !important;
+  }
+
+  .print-poster-col-left {
+    gap: 6px !important;
+  }
+
+  .print-poster-banner {
+    margin-top: 2px !important;
+    margin-bottom: 4px !important;
+    padding-left: 4px !important;
+    padding-right: 4px !important;
+  }
+
+  .print-poster-banner-pill {
+    padding: 2px 18px !important;
+  }
+
+  .print-poster-banner-text {
+    font-size: 13px !important;
+  }
+
+  .print-poster-table-head {
+    font-size: 11.5px !important;
+    grid-template-columns: 1fr 1px 52px !important;
+  }
+
+  .print-poster-row {
+    grid-template-columns: 1fr 1px 52px !important;
+  }
+
+  .print-poster-row-text {
+    font-size: 11px !important;
+    line-height: 1.32 !important;
+    padding-top: 1.8px !important;
+    padding-bottom: 1.8px !important;
+  }
+
+  .print-poster-divider {
+    margin-top: 6px !important;
+    margin-bottom: 6px !important;
+  }
+
+  .print-poster-footer {
+    margin-top: 8px !important;
+    padding-top: 6px !important;
+    gap: 1px !important;
+  }
+
+  .print-poster-footer-text {
+    font-size: 14px !important;
+    line-height: 1.25 !important;
   }
 }
