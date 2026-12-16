@@ -26,55 +26,55 @@ export interface BannerGeometry {
 }
 
 export const ORIGINAL_CANVAS_SIZE = {
-  width: 1752,
-  height: 2336,
+  width: 1824,
+  height: 2234,
 } as const;
 
 export const ORIGINAL_SECTION_GEOMETRY: Record<MenuSectionKey, SectionBoxGeometry> = {
   easternRight: {
-    colLeft: 1180,
-    dividerX: 1307,
-    colRight: 1667,
-    listTop: 520,
-    listBottom: 2168,
-    firstCenterY: 549,
-    rowPitch: 42.9,
+    colLeft: 1166,
+    dividerX: 1290,
+    colRight: 1642,
+    listTop: 564,
+    listBottom: 1826,
+    firstCenterY: 589.5,
+    rowPitch: 32.73,
   },
   easternMiddle: {
-    colLeft: 630,
-    dividerX: 754,
-    colRight: 1121,
-    listTop: 570,
-    listBottom: 1468,
-    firstCenterY: 592.5,
-    rowPitch: 42.9,
+    colLeft: 672,
+    dividerX: 796,
+    colRight: 1148,
+    listTop: 604,
+    listBottom: 1306,
+    firstCenterY: 627.5,
+    rowPitch: 32.7,
   },
   easternMixed: {
-    colLeft: 630,
-    dividerX: 754,
-    colRight: 1121,
-    listTop: 1554,
-    listBottom: 2158,
-    firstCenterY: 1579.5,
-    rowPitch: 42.9,
+    colLeft: 672,
+    dividerX: 796,
+    colRight: 1148,
+    listTop: 1326,
+    listBottom: 1545,
+    firstCenterY: 1349,
+    rowPitch: 32.6,
   },
   western: {
-    colLeft: 84,
-    dividerX: 208,
-    colRight: 571,
-    listTop: 522,
-    listBottom: 1462,
-    firstCenterY: 545.5,
-    rowPitch: 42.45,
+    colLeft: 178,
+    dividerX: 302,
+    colRight: 654,
+    listTop: 564,
+    listBottom: 1334,
+    firstCenterY: 590,
+    rowPitch: 32.73,
   },
   tortes: {
-    colLeft: 84,
-    dividerX: 208,
-    colRight: 571,
-    listTop: 1646,
-    listBottom: 2168,
-    firstCenterY: 1668.5,
-    rowPitch: 42.45,
+    colLeft: 178,
+    dividerX: 302,
+    colRight: 654,
+    listTop: 1436,
+    listBottom: 1840,
+    firstCenterY: 1458,
+    rowPitch: 32.77,
   },
 };
 
@@ -82,10 +82,10 @@ export const ORIGINAL_BANNER_GEOMETRY: Record<
   Exclude<MenuSectionKey, 'easternMixed'>,
   BannerGeometry
 > = {
-  easternRight: { cx: 1425, cy: 430, rx: 148, ry: 34 },
-  easternMiddle: { cx: 876, cy: 474, rx: 148, ry: 34 },
-  western: { cx: 328, cy: 430, rx: 148, ry: 34 },
-  tortes: { cx: 328, cy: 1554, rx: 130, ry: 32 },
+  easternRight: { cx: 1404, cy: 482, rx: 124, ry: 28 },
+  easternMiddle: { cx: 910, cy: 529, rx: 130, ry: 25 },
+  western: { cx: 416, cy: 482, rx: 116, ry: 28 },
+  tortes: { cx: 416, cy: 1365, rx: 95, ry: 26 },
 };
 
 export interface SectionDiffResult {
@@ -130,23 +130,23 @@ export function computeDynamicRowMetrics(
   itemCount: number
 ): DynamicRowMetrics {
   if (itemCount <= 0) {
-    return { rowPitch: geom.rowPitch, fontSize: 29, yCenters: [] };
+    return { rowPitch: geom.rowPitch, fontSize: 24, yCenters: [] };
   }
 
-  const availableHeight = Math.max(80, geom.listBottom - geom.listTop - 16);
-  const topStart = geom.listTop + 12;
-  const maxNaturalBottom = geom.firstCenterY + (itemCount - 1) * geom.rowPitch + 20;
+  const availableHeight = Math.max(80, geom.listBottom - geom.listTop - 12);
+  const topStart = geom.listTop + 8;
+  const maxNaturalBottom = geom.firstCenterY + (itemCount - 1) * geom.rowPitch + 16;
 
   if (maxNaturalBottom <= geom.listBottom) {
     const yCenters = Array.from(
       { length: itemCount },
       (_, idx) => geom.firstCenterY + idx * geom.rowPitch
     );
-    return { rowPitch: geom.rowPitch, fontSize: 29, yCenters };
+    return { rowPitch: geom.rowPitch, fontSize: 24, yCenters };
   }
 
-  const fittedPitch = Math.max(18, Math.min(geom.rowPitch, availableHeight / itemCount));
-  const fittedFont = Math.max(14, Math.min(29, Math.floor(fittedPitch * 0.68)));
+  const fittedPitch = Math.max(16, Math.min(geom.rowPitch, availableHeight / itemCount));
+  const fittedFont = Math.max(14, Math.min(24, Math.floor(fittedPitch * 0.72)));
   const yCenters = Array.from(
     { length: itemCount },
     (_, idx) => topStart + (idx + 0.5) * fittedPitch
@@ -165,13 +165,13 @@ function loadImage(src: string): Promise<HTMLImageElement> {
 }
 
 const ORIGINAL_STYLE = {
-  itemTextColor: '#f7f5f7',
+  itemTextColor: '#1e1108',
   itemFontWeight: '700',
-  itemBaseSize: 31,
-  priceBaseSize: 33,
-  titleColor: '#fee0ae',
-  bannerTextColor: '#e8cba8',
-  footerColor: '#ebcfa9',
+  itemBaseSize: 23,
+  priceBaseSize: 24,
+  titleColor: '#231207',
+  bannerTextColor: '#1e1108',
+  footerColor: '#1e1108',
 } as const;
 
 function clampCanvasCoord(val: number, max: number): number {
@@ -182,19 +182,19 @@ function sampleCleanBgRgb(
   ctx: CanvasRenderingContext2D,
   x: number,
   y: number,
-  fallback = '#1d101c'
+  fallback = '#fbf7ec'
 ): string {
   try {
     const cx = clampCanvasCoord(x, ORIGINAL_CANVAS_SIZE.width);
     const cy = clampCanvasCoord(y, ORIGINAL_CANVAS_SIZE.height);
-    let bestLum = Number.POSITIVE_INFINITY;
+    let bestLum = -1;
     let bestRgb = fallback;
 
     for (let dy = -2; dy <= 2; dy += 2) {
       const sy = clampCanvasCoord(cy + dy, ORIGINAL_CANVAS_SIZE.height);
       const px = ctx.getImageData(cx, sy, 1, 1).data;
       const lum = px[0] + px[1] + px[2];
-      if (lum < bestLum) {
+      if (lum > bestLum) {
         bestLum = lum;
         bestRgb = `rgb(${px[0]}, ${px[1]}, ${px[2]})`;
       }
@@ -210,7 +210,7 @@ function createHorizontalBgFill(
   xStart: number,
   xEnd: number,
   ySample: number,
-  fallback = '#1d101c'
+  fallback = '#fbf7ec'
 ): CanvasGradient {
   const grad = ctx.createLinearGradient(xStart, 0, xEnd, 0);
   const left = sampleCleanBgRgb(ctx, xStart + 10, ySample, fallback);
@@ -289,27 +289,21 @@ export async function composeUpdatedOriginalImage(params: {
     throw new Error('تعذر إنشاء سياق الرسم في المتصفح.');
   }
 
-  // 1. Start with exact 1752x2336 pixels of the original image
+  // 1. Start with exact 1824x2234 pixels of the original image
   ctx.drawImage(baseImg, 0, 0, canvas.width, canvas.height);
 
   // 2. Main title patch (only if modified)
   if (settings.title.trim() !== DEFAULT_MENU_SETTINGS.title) {
-    const grad = ctx.createRadialGradient(876, 68, 40, 876, 68, 360);
-    grad.addColorStop(0, '#1b0817');
-    grad.addColorStop(0.68, '#1b0817');
-    grad.addColorStop(1, 'rgba(27, 8, 23, 0)');
-    ctx.fillStyle = grad;
-    ctx.fillRect(460, 12, 832, 118);
+    ctx.fillStyle = createHorizontalBgFill(ctx, 696, 1118, 160, '#cda661');
+    ctx.fillRect(712, 127, 400, 68);
 
     ctx.save();
     ctx.direction = 'rtl';
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
-    fitFontText(ctx, settings.title, 720, 48, '700', '"Amiri", serif');
-    ctx.shadowColor = 'rgba(0,0,0,0.92)';
-    ctx.shadowBlur = 10;
+    fitFontText(ctx, settings.title, 390, 42, '700', '"Amiri", serif');
     ctx.fillStyle = ORIGINAL_STYLE.titleColor;
-    ctx.fillText(settings.title, 876, 68);
+    ctx.fillText(settings.title, 910, 160);
     ctx.restore();
   }
 
@@ -317,21 +311,19 @@ export async function composeUpdatedOriginalImage(params: {
   if (resolvedLogoUrl) {
     try {
       const logoImg = await loadImage(resolvedLogoUrl);
-      const rad = ctx.createRadialGradient(872, 266, 30, 872, 266, 235);
-      rad.addColorStop(0, '#1b0817');
-      rad.addColorStop(0.62, '#1b0817');
-      rad.addColorStop(1, 'rgba(27, 8, 23, 0)');
+      const rad = ctx.createRadialGradient(910, 360, 40, 910, 360, 235);
+      rad.addColorStop(0, '#fbf4e4');
+      rad.addColorStop(0.68, '#faf2df');
+      rad.addColorStop(1, 'rgba(251, 244, 228, 0)');
       ctx.fillStyle = rad;
-      ctx.fillRect(610, 116, 524, 296);
+      ctx.fillRect(675, 225, 470, 248);
 
-      const targetH = Math.max(96, Math.min(275, settings.logoSize * 2.2));
+      const targetH = Math.max(88, Math.min(220, settings.logoSize * 1.9));
       const ratio = logoImg.naturalWidth / Math.max(1, logoImg.naturalHeight);
-      const targetW = Math.min(450, targetH * ratio);
+      const targetW = Math.min(390, targetH * ratio);
       const drawH = targetW / Math.max(0.1, ratio);
       ctx.save();
-      ctx.shadowColor = 'rgba(0,0,0,0.85)';
-      ctx.shadowBlur = 16;
-      ctx.drawImage(logoImg, 872 - targetW / 2, 266 - drawH / 2, targetW, drawH);
+      ctx.drawImage(logoImg, 910 - targetW / 2, 360 - drawH / 2, targetW, drawH);
       ctx.restore();
     } catch {
       // Keep original logo if custom URL cannot be loaded into canvas
@@ -352,19 +344,19 @@ export async function composeUpdatedOriginalImage(params: {
       const b = ORIGINAL_BANNER_GEOMETRY[key];
       ctx.save();
       ctx.beginPath();
-      ctx.ellipse(b.cx, b.cy, b.rx - 14, b.ry - 6, 0, 0, Math.PI * 2);
+      ctx.ellipse(b.cx, b.cy, b.rx - 12, b.ry - 5, 0, 0, Math.PI * 2);
       ctx.clip();
       const bg = ctx.createLinearGradient(0, b.cy - b.ry, 0, b.cy + b.ry);
-      bg.addColorStop(0, '#44183b');
-      bg.addColorStop(0.5, '#33102b');
-      bg.addColorStop(1, '#22091d');
+      bg.addColorStop(0, '#dec082');
+      bg.addColorStop(0.5, '#cba458');
+      bg.addColorStop(1, '#ae8437');
       ctx.fillStyle = bg;
       ctx.fillRect(b.cx - b.rx, b.cy - b.ry, b.rx * 2, b.ry * 2);
 
       ctx.direction = 'rtl';
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
-      fitFontText(ctx, curTitle, (b.rx - 22) * 2, 31, '700', '"Cairo", sans-serif');
+      fitFontText(ctx, curTitle, (b.rx - 18) * 2, 26, '700', '"Cairo", sans-serif');
       ctx.fillStyle = ORIGINAL_STYLE.bannerTextColor;
       ctx.fillText(curTitle, b.cx, b.cy + 1);
       ctx.restore();
@@ -389,8 +381,8 @@ export async function composeUpdatedOriginalImage(params: {
     const diff = analyzeSectionDiff(curList, defList);
 
     const priceCenterX = (geom.colLeft + geom.dividerX) / 2;
-    const nameCenterX = (geom.dividerX + geom.colRight) / 2;
-    const maxNameWidth = geom.colRight - geom.dividerX - 24;
+    const nameRightX = geom.colRight - 22;
+    const maxNameWidth = geom.colRight - geom.dividerX - 30;
     const maxPriceWidth = geom.dividerX - geom.colLeft - 14;
 
     if (diff.mode === 'unchanged') {
@@ -402,17 +394,17 @@ export async function composeUpdatedOriginalImage(params: {
         const curItem = curList[idx];
         const defItem = defList[idx];
         const centerY = geom.firstCenterY + idx * geom.rowPitch;
-        const sampleY = Math.max(geom.listTop + 2, centerY - 20);
+        const sampleY = Math.max(geom.listTop + 2, centerY - 15);
 
         if (curItem.name.trim() !== defItem.name.trim()) {
           const nameX1 = geom.dividerX + 4;
           const nameX2 = geom.colRight - 6;
           ctx.fillStyle = createHorizontalBgFill(ctx, nameX1, nameX2, sampleY);
-          ctx.fillRect(nameX1, centerY - 19, nameX2 - nameX1, 38);
+          ctx.fillRect(nameX1, centerY - 15, nameX2 - nameX1, 30);
 
           ctx.save();
           ctx.direction = 'rtl';
-          ctx.textAlign = 'center';
+          ctx.textAlign = 'right';
           ctx.textBaseline = 'middle';
           fitFontText(
             ctx,
@@ -423,7 +415,7 @@ export async function composeUpdatedOriginalImage(params: {
             '"Cairo", sans-serif'
           );
           ctx.fillStyle = ORIGINAL_STYLE.itemTextColor;
-          ctx.fillText(curItem.name, nameCenterX, centerY + 2);
+          ctx.fillText(curItem.name, nameRightX, centerY + 1);
           ctx.restore();
         }
 
@@ -432,7 +424,7 @@ export async function composeUpdatedOriginalImage(params: {
           const priceX1 = geom.colLeft + 4;
           const priceX2 = geom.dividerX - 4;
           ctx.fillStyle = createHorizontalBgFill(ctx, priceX1, priceX2, sampleY);
-          ctx.fillRect(priceX1, centerY - 19, priceX2 - priceX1, 38);
+          ctx.fillRect(priceX1, centerY - 15, priceX2 - priceX1, 30);
 
           ctx.save();
           ctx.direction = 'ltr';
@@ -447,7 +439,7 @@ export async function composeUpdatedOriginalImage(params: {
             '"Cairo", sans-serif'
           );
           ctx.fillStyle = ORIGINAL_STYLE.itemTextColor;
-          ctx.fillText(priceStr, priceCenterX, centerY + 2);
+          ctx.fillText(priceStr, priceCenterX, centerY + 1);
           ctx.restore();
         }
       }
@@ -459,7 +451,7 @@ export async function composeUpdatedOriginalImage(params: {
       ctx,
       geom.colLeft + 6,
       geom.colRight - 6,
-      geom.listTop + 26
+      geom.listTop + 20
     );
     ctx.fillStyle = sectionBg;
     ctx.fillRect(
@@ -470,11 +462,11 @@ export async function composeUpdatedOriginalImage(params: {
     );
 
     // Redraw continuous vertical gold divider down the section
-    ctx.fillStyle = 'rgba(200, 157, 60, 0.72)';
+    ctx.fillStyle = 'rgba(185, 145, 68, 0.72)';
     ctx.fillRect(geom.dividerX - 0.5, geom.listTop, 1.5, geom.listBottom - geom.listTop);
 
     const metrics = computeDynamicRowMetrics(geom, curList.length);
-    const scaleRatio = metrics.fontSize / 29;
+    const scaleRatio = metrics.fontSize / 24;
     const nameBaseFont = Math.round(ORIGINAL_STYLE.itemBaseSize * scaleRatio);
     const priceBaseFont = Math.round(ORIGINAL_STYLE.priceBaseSize * scaleRatio);
 
@@ -483,7 +475,7 @@ export async function composeUpdatedOriginalImage(params: {
 
       ctx.save();
       ctx.direction = 'rtl';
-      ctx.textAlign = 'center';
+      ctx.textAlign = 'right';
       ctx.textBaseline = 'middle';
       fitFontText(
         ctx,
@@ -494,7 +486,7 @@ export async function composeUpdatedOriginalImage(params: {
         '"Cairo", sans-serif'
       );
       ctx.fillStyle = ORIGINAL_STYLE.itemTextColor;
-      ctx.fillText(item.name, nameCenterX, centerY + 2);
+      ctx.fillText(item.name, nameRightX, centerY + 1);
       ctx.restore();
 
       const priceStr = formatPrice(item.price);
@@ -511,15 +503,15 @@ export async function composeUpdatedOriginalImage(params: {
         '"Cairo", sans-serif'
       );
       ctx.fillStyle = ORIGINAL_STYLE.itemTextColor;
-      ctx.fillText(priceStr, priceCenterX, centerY + 2);
+      ctx.fillText(priceStr, priceCenterX, centerY + 1);
       ctx.restore();
     });
   }
 
   // 6. Footer text patch (only if modified)
   if (settings.footerText.trim() !== DEFAULT_MENU_SETTINGS.footerText) {
-    ctx.fillStyle = createHorizontalBgFill(ctx, 520, 1232, 2236, '#1b0b0a');
-    ctx.fillRect(520, 2206, 712, 54);
+    ctx.fillStyle = createHorizontalBgFill(ctx, 560, 1260, 1891, '#f8f2e2');
+    ctx.fillRect(560, 1868, 700, 44);
 
     if (settings.footerText.trim()) {
       ctx.save();
@@ -529,22 +521,22 @@ export async function composeUpdatedOriginalImage(params: {
       fitFontText(
         ctx,
         settings.footerText,
-        680,
-        34,
+        660,
+        29,
         '600',
         '"Playfair Display", "Amiri", serif',
         'italic'
       );
       ctx.fillStyle = ORIGINAL_STYLE.footerColor;
-      ctx.fillText(settings.footerText, 876, 2235);
+      ctx.fillText(settings.footerText, 910, 1891);
       ctx.restore();
     }
   }
 
   // 7. Phone patch (only if modified)
   if (settings.phone.trim() !== DEFAULT_MENU_SETTINGS.phone) {
-    ctx.fillStyle = createHorizontalBgFill(ctx, 580, 1172, 2288, '#1b0b0a');
-    ctx.fillRect(580, 2262, 592, 54);
+    ctx.fillStyle = createHorizontalBgFill(ctx, 610, 1210, 1942, '#f8f2e2');
+    ctx.fillRect(610, 1918, 600, 46);
 
     if (settings.phone.trim()) {
       const label = `☎ ${settings.phone.trim()}`;
@@ -552,9 +544,9 @@ export async function composeUpdatedOriginalImage(params: {
       ctx.direction = 'ltr';
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
-      fitFontText(ctx, label, 520, 32, '600', '"Cairo", sans-serif');
+      fitFontText(ctx, label, 520, 28, '700', '"Cairo", sans-serif');
       ctx.fillStyle = ORIGINAL_STYLE.footerColor;
-      ctx.fillText(label, 876, 2289);
+      ctx.fillText(label, 910, 1942);
       ctx.restore();
     }
   }

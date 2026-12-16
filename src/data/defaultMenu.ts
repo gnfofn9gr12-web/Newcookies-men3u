@@ -8,7 +8,7 @@ import type {
 } from '../types/menu';
 
 export const DEFAULT_MENU_IMAGE =
-  '/assets/aistudio/Gemini_Generated_Image_96fac199600a21b7_a184dc57.jpeg';
+  '/assets/aistudio/Gemini_Generated_Image_7b565f27d4a15b5c_1ae5537e.jpeg';
 
 export const MENU_FIELD_LIMITS = {
   titleMax: 100,

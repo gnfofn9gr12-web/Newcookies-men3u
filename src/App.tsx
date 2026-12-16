@@ -277,7 +277,7 @@ export default function App() {
         pngDataUrl = await toPng(posterEl, {
           pixelRatio: 2,
           cacheBust: true,
-          backgroundColor: '#1d0919',
+          backgroundColor: '#f8f2e2',
         });
         if (pngDataUrl.length <= MENU_FIELD_LIMITS.mediaDataUrlMax) {
           cloudDataUrl = pngDataUrl;
@@ -338,7 +338,11 @@ export default function App() {
       const dataUrl = await toPng(posterEl, {
         pixelRatio: 2,
         cacheBust: true,
-        backgroundColor: '#1d0919',
+        backgroundColor:
+          activeSettings.backgroundMode === 'hero' &&
+          resolvedBackgroundUrl === DEFAULT_MENU_IMAGE
+            ? '#f8f2e2'
+            : '#1d0919',
       });
       const link = document.createElement('a');
       link.href = dataUrl;
@@ -560,7 +564,7 @@ export default function App() {
               <div
                 id="menu-poster-export"
                 data-testid="original-menu-preview"
-                className="w-full rounded-sm border-2 border-[#c89d3c] overflow-hidden shadow-2xl bg-[#1d0919]"
+                className="w-full rounded-sm border-2 border-[#b99144] overflow-hidden shadow-2xl bg-[#f8f2e2]"
               >
                 <img
                   src={displayedOriginalUrl}

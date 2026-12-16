@@ -49,10 +49,10 @@ test('computeDynamicRowMetrics keeps overflowed items inside listBottom bounds',
   const metrics = computeDynamicRowMetrics(geom, 18);
   assert.equal(metrics.yCenters.length, 18);
   assert.ok(metrics.yCenters[metrics.yCenters.length - 1] < geom.listBottom);
-  assert.ok(metrics.fontSize >= 14 && metrics.fontSize <= 29);
+  assert.ok(metrics.fontSize >= 14 && metrics.fontSize <= 24);
 });
 
-test('original geometry stays inside 1752x2336 canvas bounds', () => {
+test('original geometry stays inside 1824x2234 canvas bounds', () => {
   for (const geom of Object.values(ORIGINAL_SECTION_GEOMETRY)) {
     assert.ok(geom.colLeft < geom.dividerX && geom.dividerX < geom.colRight);
     assert.ok(geom.colRight < ORIGINAL_CANVAS_SIZE.width);
