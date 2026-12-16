@@ -154,7 +154,7 @@ export const MenuPoster: React.FC<MenuPosterProps> = ({
     grouped.western.length + grouped.tortes.length + 3
   );
   const printZoom =
-    maxColRows > 40 ? Math.max(0.62, 1020 / (275 + maxColRows * 19.5)).toFixed(3) : '1';
+    maxColRows > 44 ? Math.max(0.62, 920 / (215 + maxColRows * 15)).toFixed(3) : '1';
 
   return (
     <section
@@ -192,7 +192,7 @@ export const MenuPoster: React.FC<MenuPosterProps> = ({
       {/* Hero Mode Image */}
       {settings.backgroundMode === 'hero' && (
         <div
-          className={`absolute top-0 left-0 right-0 pointer-events-none overflow-hidden ${
+          className={`print-poster-hero absolute top-0 left-0 right-0 pointer-events-none overflow-hidden ${
             isDefaultHeroArtwork ? 'aspect-[1752/415]' : 'h-[145px] sm:h-[225px]'
           }`}
         >
