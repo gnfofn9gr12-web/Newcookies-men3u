@@ -33,7 +33,7 @@
 
   html,
   body {
-    background: #120710 !important;
+    background: #ffffff !important;
     color: #fdf7ea !important;
     -webkit-print-color-adjust: exact !important;
     print-color-adjust: exact !important;
@@ -44,7 +44,7 @@
     width: 100% !important;
     height: auto !important;
     min-height: 0 !important;
-    overflow: hidden !important;
+    overflow: visible !important;
   }
 
   .no-print {
@@ -52,7 +52,7 @@
   }
 
   .print-app-shell {
-    background: #120710 !important;
+    background: #ffffff !important;
     color: #fdf7ea !important;
     min-height: 0 !important;
     height: auto !important;
@@ -113,12 +113,12 @@
   }
 
   .print-poster-hero {
-    height: 172px !important;
+    height: clamp(136px, 22vw, 174px) !important;
     aspect-ratio: auto !important;
   }
 
   .print-poster-hero img {
-    height: 172px !important;
+    height: 100% !important;
     width: 100% !important;
     object-fit: cover !important;
     object-position: top center !important;
@@ -130,8 +130,8 @@
   }
 
   .print-poster-header {
-    height: 158px !important;
-    min-height: 158px !important;
+    height: clamp(124px, 19.9vw, 158px) !important;
+    min-height: clamp(124px, 19.9vw, 158px) !important;
     padding-bottom: 0 !important;
   }
 

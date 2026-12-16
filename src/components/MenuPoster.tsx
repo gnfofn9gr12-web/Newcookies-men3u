@@ -260,7 +260,7 @@ export const MenuPoster: React.FC<MenuPosterProps> = ({
             title="اضغط لتعديل العنوان الرئيسي"
             className="rounded-md px-3 py-0 sm:py-0.5 -mt-0.5 sm:mt-0 hover:bg-[#d4af37]/15 transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-[#f6df8f]"
           >
-            <h1 className="print-poster-title font-amiri text-[12px] sm:text-[28px] font-bold text-[#f4dc8a] drop-shadow-[0_2px_8px_rgba(0,0,0,0.95)] leading-tight">
+            <h1 className="print-poster-title font-amiri text-[12px] sm:text-[28px] font-bold text-[#f4dc8a] drop-shadow-[0_2px_8px_rgba(0,0,0,0.95)] print:drop-shadow-none leading-tight">
               {settings.title}
             </h1>
           </button>
