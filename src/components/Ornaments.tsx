@@ -14,7 +14,7 @@ export const CornerFiligree: React.FC<{
     <svg
       aria-hidden="true"
       viewBox="0 0 80 80"
-      className={`pointer-events-none absolute w-14 h-14 sm:w-16 sm:h-16 text-[#c89d3c] ${transforms[position]}`}
+      className={`print-poster-filigree pointer-events-none absolute w-14 h-14 sm:w-16 sm:h-16 text-[#c89d3c] ${transforms[position]}`}
       fill="none"
     >
       <path
@@ -80,7 +80,7 @@ export const DiamondDivider: React.FC = () => {
   return (
     <div className="print-poster-divider flex items-center justify-center gap-2 my-2.5 px-3" aria-hidden="true">
       <div className="h-[1px] flex-1 bg-gradient-to-l from-[#c89d3c]/85 to-transparent" />
-      <div className="w-2 h-2 rotate-45 bg-[#f4dc8a] border border-[#9e7b2b]" />
+      <div className="print-poster-divider-diamond w-2 h-2 rotate-45 bg-[#f4dc8a] border border-[#9e7b2b]" />
       <div className="h-[1px] flex-1 bg-gradient-to-r from-[#c89d3c]/85 to-transparent" />
     </div>
   );

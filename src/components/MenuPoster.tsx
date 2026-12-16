@@ -19,41 +19,21 @@ interface MenuPosterProps {
 }
 
 /**
- * Renders the exact "New Cookies" logo cropped cleanly from the original menu artwork
- * whenever the background image is changed without uploading a custom logo.
+ * Renders the exact "New Cookies" logo cropped cleanly from the original menu artwork.
  */
 export const OriginalCroppedLogo: React.FC<{ sizePx?: number; heightPx?: number }> = ({
   sizePx = 110,
   heightPx,
 }) => {
   const height = heightPx ?? Math.max(56, Math.min(180, sizePx * 1.15));
-  const width = Math.round(height * 1.65);
 
   return (
-    <div
-      className="relative overflow-hidden select-none pointer-events-none"
-      style={{
-        width: `${width}px`,
-        height: `${height}px`,
-        WebkitMaskImage:
-          'radial-gradient(ellipse 48% 49% at 50% 50%, #000 72%, transparent 100%)',
-        maskImage:
-          'radial-gradient(ellipse 48% 49% at 50% 50%, #000 72%, transparent 100%)',
-      }}
-    >
-      <img
-        src={DEFAULT_MENU_IMAGE}
-        alt="New Cookies"
-        className="max-w-none absolute"
-        style={{
-          width: `${Math.round(width * 3.45)}px`,
-          height: 'auto',
-          left: '50%',
-          top: `${Math.round(-height * 0.37)}px`,
-          transform: 'translateX(-50%)',
-        }}
-      />
-    </div>
+    <img
+      src="/assets/new-cookies-logo.png"
+      alt="New Cookies"
+      style={{ height: `${height}px` }}
+      className="w-auto object-contain select-none pointer-events-none"
+    />
   );
 };
 
@@ -76,8 +56,8 @@ const MenuColumnTable: React.FC<MenuColumnTableProps> = ({
     <div className="w-full">
       {showHeader && (
         <div className="print-poster-table-head grid grid-cols-[1fr_1px_62px] items-stretch border-b border-[#c89d3c]/70 text-[13px] font-bold text-[#f4dc8a]">
-          <span className="text-center pb-1">الصنف</span>
-          <span className="w-[1px] bg-[#c89d3c]/55 self-stretch" aria-hidden="true" />
+          <span className="text-right pr-2 pb-1">الصنف</span>
+          <span className="print-poster-vline w-[1px] bg-[#c89d3c]/55 self-stretch" aria-hidden="true" />
           <span className="text-center pb-1">السعر</span>
         </div>
       )}
@@ -102,11 +82,11 @@ const MenuColumnTable: React.FC<MenuColumnTableProps> = ({
                     isMatch ? 'bg-[#d4af37]/25' : ''
                   } ${isDimmed ? 'opacity-35' : ''}`}
                 >
-                  <span className="print-poster-row-text px-1.5 py-[2.5px] text-center text-[12.5px] sm:text-[13px] font-semibold text-[#f7f5f7] leading-snug">
+                  <span className="print-poster-row-text pr-2 pl-1.5 py-[2.5px] text-right text-[12.5px] sm:text-[13px] font-semibold text-[#f7f5f7] leading-snug">
                     {item.name}
                   </span>
                   <span
-                    className="h-full w-[1px] bg-[#c89d3c]/55 self-stretch"
+                    className="print-poster-vline h-full w-[1px] bg-[#c89d3c]/55 self-stretch"
                     aria-hidden="true"
                   />
                   <span className="print-poster-row-text py-[2.5px] text-center text-[12.5px] sm:text-[13px] font-semibold text-[#f7f5f7] tabular-nums">
@@ -164,9 +144,9 @@ export const MenuPoster: React.FC<MenuPosterProps> = ({
       style={{ '--print-zoom': printZoom } as React.CSSProperties}
       className="print-menu-poster relative w-full max-w-[960px] mx-auto overflow-hidden rounded-sm bg-[#1d0919] text-[#fdf7ea] shadow-[0_24px_80px_rgba(0,0,0,0.75)] border-2 border-[#c89d3c]"
     >
-      {/* Full Background Mode Image */}
+      {/* Full Background Mode Image (hidden in ink-friendly print mode) */}
       {settings.backgroundMode === 'full' && (
-        <div className="absolute inset-0 pointer-events-none">
+        <div className="print-poster-bg-hide absolute inset-0 pointer-events-none">
           <img
             src={bgSrc}
             alt="خلفية المنيو"
@@ -189,15 +169,15 @@ export const MenuPoster: React.FC<MenuPosterProps> = ({
         </div>
       )}
 
-      {/* Hero Mode Image */}
+      {/* Hero Mode Image (screen/PNG uses crisp pre-cropped 92KB banner; hidden in ink-friendly print mode) */}
       {settings.backgroundMode === 'hero' && (
         <div
-          className={`print-poster-hero absolute top-0 left-0 right-0 pointer-events-none overflow-hidden ${
+          className={`print-poster-hero print-poster-bg-hide absolute top-0 left-0 right-0 pointer-events-none overflow-hidden ${
             isDefaultHeroArtwork ? 'aspect-[1752/415]' : 'h-[145px] sm:h-[225px]'
           }`}
         >
           <img
-            src={bgSrc}
+            src={isDefaultHeroArtwork ? '/assets/menu-hero-banner.jpg' : bgSrc}
             alt="صورة حلويات كوكيز"
             referrerPolicy="no-referrer"
             onError={() => setBgError(true)}
@@ -257,12 +237,10 @@ export const MenuPoster: React.FC<MenuPosterProps> = ({
 
       {/* Inner Gold Frame & Corner Filigree */}
       <div className="print-poster-frame relative z-10 m-2 sm:m-3 border border-[#c89d3c]/70 px-3 pt-1 pb-3 sm:px-5 sm:pt-1.5 sm:pb-4">
-        {!isDefaultHeroArtwork && (
-          <>
-            <CornerFiligree position="top-right" />
-            <CornerFiligree position="top-left" />
-          </>
-        )}
+        <span className={isDefaultHeroArtwork ? 'hidden print:block' : ''}>
+          <CornerFiligree position="top-right" />
+          <CornerFiligree position="top-left" />
+        </span>
         <CornerFiligree position="bottom-right" />
         <CornerFiligree position="bottom-left" />
 
@@ -300,18 +278,26 @@ export const MenuPoster: React.FC<MenuPosterProps> = ({
                   referrerPolicy="no-referrer"
                   onError={() => setLogoError(true)}
                   style={{ height: `${settings.logoSize}px` }}
-                  className="w-auto max-w-[260px] object-contain drop-shadow-[0_4px_14px_rgba(0,0,0,0.85)]"
+                  className="print-poster-logo w-auto max-w-[260px] object-contain drop-shadow-[0_4px_14px_rgba(0,0,0,0.85)]"
                 />
               </button>
             ) : isDefaultHeroArtwork ? (
-              /* Transparent clickable hit target directly over the exact original New Cookies logo */
+              /* Screen: transparent hit target over baked-in hero logo; Print: crisp visible emblem image */
               <button
                 type="button"
                 onClick={() => onSelectBrandingTarget('logo')}
                 aria-label="تعديل الشعار"
                 title="اضغط لتغيير اللوجو"
-                className="w-[34%] h-[88%] rounded-xl hover:ring-2 hover:ring-[#f4dc8a]/60 transition-all cursor-pointer focus-visible:outline-2 focus-visible:outline-[#f6df8f]"
-              />
+                className="w-[34%] h-[88%] print:w-auto print:h-auto rounded-xl hover:ring-2 hover:ring-[#f4dc8a]/60 transition-all cursor-pointer focus-visible:outline-2 focus-visible:outline-[#f6df8f]"
+              >
+                <span className="hidden print:inline-flex items-center justify-center rounded-2xl border border-[#b5892e] bg-[#240a20] px-2.5 py-0.5 shadow-sm">
+                  <img
+                    src="/assets/new-cookies-logo.png"
+                    alt="New Cookies"
+                    className="print-poster-logo h-[58px] w-auto object-contain"
+                  />
+                </span>
+              </button>
             ) : (
               <button
                 type="button"
@@ -320,7 +306,9 @@ export const MenuPoster: React.FC<MenuPosterProps> = ({
                 title="اضغط لتغيير اللوجو"
                 className="rounded-xl p-1 hover:ring-2 hover:ring-[#f4dc8a]/60 transition-all cursor-pointer focus-visible:outline-2 focus-visible:outline-[#f6df8f]"
               >
-                <OriginalCroppedLogo sizePx={settings.logoSize} />
+                <span className="print:inline-flex print:items-center print:justify-center print:rounded-2xl print:border print:border-[#b5892e] print:bg-[#240a20] print:px-2.5 print:py-0.5">
+                  <OriginalCroppedLogo sizePx={settings.logoSize} />
+                </span>
               </button>
             )}
           </div>
@@ -424,7 +412,7 @@ export const MenuPoster: React.FC<MenuPosterProps> = ({
               className="print-poster-footer-text inline-flex items-center gap-1.5 rounded px-2 py-0.5 text-base sm:text-lg font-bold text-[#f4dc8a] tabular-nums hover:bg-[#d4af37]/15 transition-colors cursor-pointer"
               dir="ltr"
             >
-              <Phone className="w-4 h-4 text-[#f4dc8a]" aria-hidden="true" />
+              <Phone className="print-poster-footer-icon w-4 h-4 text-[#f4dc8a]" aria-hidden="true" />
               <span>{settings.phone}</span>
             </button>
           )}
