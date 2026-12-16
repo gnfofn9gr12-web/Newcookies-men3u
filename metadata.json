@@ -1,0 +1,6 @@
+{
+  "name": "قائمة أسعار حلواني كوكيز - New Cookies Menu",
+  "description": "منيو إلكترونية قابلة للتعديل والطباعة والتنزيل لحلواني كوكيز (New Cookies) مربوطة بـ Firebase.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

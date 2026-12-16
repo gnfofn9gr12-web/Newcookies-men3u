@@ -1,0 +1,152 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global Safety Net: Default-Deny Catch-All
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Hardened Global Helpers
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerified() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isAdmin() {
+      return isVerified() && (
+        request.auth.token.email == 'gnfofn9gr12@gmail.com' ||
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+      );
+    }
+
+    function isValidSectionTitles(st) {
+      return st is map &&
+        st.keys().hasAll(['easternRight', 'easternMiddle', 'easternMixed', 'western', 'tortes']) &&
+        st.keys().hasOnly(['easternRight', 'easternMiddle', 'easternMixed', 'western', 'tortes']) &&
+        st.easternRight is string && st.easternRight.size() >= 1 && st.easternRight.size() <= 60 &&
+        st.easternMiddle is string && st.easternMiddle.size() >= 1 && st.easternMiddle.size() <= 60 &&
+        st.easternMixed is string && st.easternMixed.size() >= 1 && st.easternMixed.size() <= 60 &&
+        st.western is string && st.western.size() >= 1 && st.western.size() <= 60 &&
+        st.tortes is string && st.tortes.size() >= 1 && st.tortes.size() <= 60;
+    }
+
+    function isValidMenuSettings(data) {
+      return data.keys().hasAll([
+          'title', 'brandTopScript', 'brandMainText', 'footerText', 'phone',
+          'logoUrl', 'logoSize', 'backgroundUrl', 'backgroundMode', 'overlayOpacity',
+          'sectionTitles', 'updatedAt', 'updatedBy'
+        ]) &&
+        data.keys().hasOnly([
+          'title', 'brandTopScript', 'brandMainText', 'footerText', 'phone',
+          'logoUrl', 'logoSize', 'backgroundUrl', 'backgroundMode', 'overlayOpacity',
+          'sectionTitles', 'updatedAt', 'updatedBy'
+        ]) &&
+        data.title is string && data.title.size() >= 1 && data.title.size() <= 100 &&
+        data.brandTopScript is string && data.brandTopScript.size() <= 40 &&
+        data.brandMainText is string && data.brandMainText.size() <= 60 &&
+        data.footerText is string && data.footerText.size() <= 120 &&
+        data.phone is string && data.phone.size() <= 30 && data.phone.matches('^[0-9+\\-\\s]*$') &&
+        data.logoUrl is string && data.logoUrl.size() <= 2000 &&
+        data.logoSize is number && data.logoSize >= 48 && data.logoSize <= 180 &&
+        data.backgroundUrl is string && data.backgroundUrl.size() <= 2000 &&
+        data.backgroundMode is string && (data.backgroundMode == 'hero' || data.backgroundMode == 'full') &&
+        data.overlayOpacity is number && data.overlayOpacity >= 0 && data.overlayOpacity <= 90 &&
+        isValidSectionTitles(data.sectionTitles) &&
+        data.updatedAt == request.time &&
+        data.updatedBy is string && data.updatedBy == request.auth.uid && data.updatedBy.size() <= 128;
+    }
+
+    function isValidMenuItem(data) {
+      return data.keys().hasAll(['name', 'price', 'section', 'sortOrder', 'updatedAt']) &&
+        data.keys().hasOnly(['name', 'price', 'section', 'sortOrder', 'updatedAt']) &&
+        data.name is string && data.name.size() >= 1 && data.name.size() <= 80 &&
+        data.price is number && data.price >= 0 && data.price <= 1000000 &&
+        data.section is string && (
+          data.section == 'easternRight' ||
+          data.section == 'easternMiddle' ||
+          data.section == 'easternMixed' ||
+          data.section == 'western' ||
+          data.section == 'tortes'
+        ) &&
+        data.sortOrder is number && data.sortOrder >= 0 && data.sortOrder <= 10000 &&
+        data.updatedAt == request.time;
+    }
+
+    function isValidMenuMedia(data) {
+      return data.keys().hasAll(['dataUrl', 'mimeType', 'updatedAt', 'updatedBy']) &&
+        data.keys().hasOnly(['dataUrl', 'mimeType', 'updatedAt', 'updatedBy']) &&
+        data.dataUrl is string && data.dataUrl.size() >= 1 && data.dataUrl.size() <= 350000 &&
+        data.mimeType is string && data.mimeType.size() >= 1 && data.mimeType.size() <= 60 &&
+        data.updatedAt == request.time &&
+        data.updatedBy is string && data.updatedBy == request.auth.uid && data.updatedBy.size() <= 128;
+    }
+
+    function isValidAdminUser(data) {
+      return data.keys().hasAll(['email', 'addedBy', 'createdAt']) &&
+        data.keys().hasOnly(['email', 'addedBy', 'createdAt']) &&
+        data.email is string && data.email.size() >= 3 && data.email.size() <= 120 &&
+        data.addedBy is string && data.addedBy == request.auth.uid && data.addedBy.size() <= 128 &&
+        data.createdAt == request.time;
+    }
+
+    // Storefront Menu Settings (Public Get, Admin Write)
+    match /menus/{menuId} {
+      allow get: if isValidId(menuId);
+      allow list: if false;
+      allow create: if isValidId(menuId) && isValidMenuSettings(incoming()) && isAdmin();
+      allow update: if isValidId(menuId) && isValidMenuSettings(incoming()) && isAdmin() &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'title', 'brandTopScript', 'brandMainText', 'footerText', 'phone',
+          'logoUrl', 'logoSize', 'backgroundUrl', 'backgroundMode', 'overlayOpacity',
+          'sectionTitles', 'updatedAt', 'updatedBy'
+        ]);
+      allow delete: if false;
+
+      // Menu Items Subcollection (Public Menu Read, Admin Write)
+      match /items/{itemId} {
+        allow get: if isValidId(menuId) && isValidId(itemId);
+        allow list: if isValidId(menuId) && resource.data.price >= 0;
+        allow create: if isValidId(menuId) && isValidId(itemId) && isValidMenuItem(incoming()) && isAdmin() &&
+          existsAfter(/databases/$(database)/documents/menus/$(menuId));
+        allow update: if isValidId(menuId) && isValidId(itemId) && isValidMenuItem(incoming()) && isAdmin() &&
+          incoming().diff(existing()).affectedKeys().hasOnly(['name', 'price', 'section', 'sortOrder', 'updatedAt']);
+        allow delete: if isValidId(menuId) && isValidId(itemId) && isAdmin();
+      }
+
+      // Menu Media Assets Subcollection (Public Get, Admin Write)
+      match /media/{mediaId} {
+        allow get: if isValidId(menuId) && isValidId(mediaId);
+        allow list: if false;
+        allow create: if isValidId(menuId) && isValidId(mediaId) && isValidMenuMedia(incoming()) && isAdmin() &&
+          existsAfter(/databases/$(database)/documents/menus/$(menuId));
+        allow update: if isValidId(menuId) && isValidId(mediaId) && isValidMenuMedia(incoming()) && isAdmin() &&
+          incoming().diff(existing()).affectedKeys().hasOnly(['dataUrl', 'mimeType', 'updatedAt', 'updatedBy']);
+        allow delete: if isValidId(menuId) && isValidId(mediaId) && isAdmin();
+      }
+    }
+
+    // Admin Users Collection (PII Isolated, Admin-only Management)
+    match /admins/{userId} {
+      allow get: if isValidId(userId) && isVerified() && (request.auth.uid == userId || isAdmin());
+      allow list: if false;
+      allow create: if isValidId(userId) && isValidAdminUser(incoming()) && isAdmin();
+      allow update: if false;
+      allow delete: if isValidId(userId) && isAdmin();
+    }
+  }
+}

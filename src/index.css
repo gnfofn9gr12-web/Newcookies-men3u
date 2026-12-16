@@ -1,0 +1,61 @@
+@import "tailwindcss";
+
+@layer base {
+  body {
+    font-family: 'Cairo', system-ui, -apple-system, sans-serif;
+    background-color: #120710;
+    color: #f9f1df;
+  }
+}
+
+.font-cairo {
+  font-family: 'Cairo', system-ui, sans-serif;
+}
+
+.font-amiri {
+  font-family: 'Amiri', Georgia, serif;
+}
+
+.font-brand-script {
+  font-family: 'Sacramento', cursive;
+}
+
+.font-brand-serif {
+  font-family: 'Playfair Display', Georgia, serif;
+}
+
+/* Print Styles: Clean single-sheet menu printing */
+@media print {
+  @page {
+    size: A4 portrait;
+    margin: 4mm;
+  }
+
+  html,
+  body {
+    background: #1a0918 !important;
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+    margin: 0 !important;
+    padding: 0 !important;
+  }
+
+  .no-print {
+    display: none !important;
+  }
+
+  .print-only-container {
+    padding: 0 !important;
+    margin: 0 !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    box-shadow: none !important;
+  }
+
+  #menu-poster-export {
+    width: 100% !important;
+    max-width: 100% !important;
+    box-shadow: none !important;
+    break-inside: avoid;
+  }
+}

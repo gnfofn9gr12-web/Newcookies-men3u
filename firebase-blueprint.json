@@ -1,0 +1,201 @@
+{
+  "entities": {
+    "MenuSettings": {
+      "title": "MenuSettings",
+      "description": "Public storefront configuration, branding, section titles, and image display settings for the pastry menu.",
+      "type": "object",
+      "properties": {
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100,
+          "description": "Main Arabic header title of the menu poster."
+        },
+        "brandTopScript": {
+          "type": "string",
+          "maxLength": 40,
+          "description": "Secondary top script word above the main logo mark."
+        },
+        "brandMainText": {
+          "type": "string",
+          "maxLength": 60,
+          "description": "Main brand wordmark text."
+        },
+        "footerText": {
+          "type": "string",
+          "maxLength": 120,
+          "description": "Footer tagline displayed at the bottom of the menu."
+        },
+        "phone": {
+          "type": "string",
+          "maxLength": 30,
+          "pattern": "^[0-9+\\-\\s]*$",
+          "description": "Shop contact phone number displayed in the menu footer."
+        },
+        "logoUrl": {
+          "type": "string",
+          "maxLength": 2000,
+          "description": "Optional external URL or media:logo pointer for the brand logo."
+        },
+        "logoSize": {
+          "type": "number",
+          "description": "Logo display height in pixels (48-180)."
+        },
+        "backgroundUrl": {
+          "type": "string",
+          "maxLength": 2000,
+          "description": "Optional URL or media:background pointer for the menu banner/background image."
+        },
+        "backgroundMode": {
+          "type": "string",
+          "enum": ["hero", "full"],
+          "description": "Whether the background image fills only the top hero banner or the entire menu."
+        },
+        "overlayOpacity": {
+          "type": "number",
+          "description": "Background dark scrim opacity percentage (0-90)."
+        },
+        "sectionTitles": {
+          "type": "object",
+          "description": "Editable section headings for the 5 menu sections.",
+          "properties": {
+            "easternRight": { "type": "string", "minLength": 1, "maxLength": 60 },
+            "easternMiddle": { "type": "string", "minLength": 1, "maxLength": 60 },
+            "easternMixed": { "type": "string", "minLength": 1, "maxLength": 60 },
+            "western": { "type": "string", "minLength": 1, "maxLength": 60 },
+            "tortes": { "type": "string", "minLength": 1, "maxLength": 60 }
+          }
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of last update."
+        },
+        "updatedBy": {
+          "type": "string",
+          "maxLength": 128,
+          "description": "UID of the admin who updated the settings."
+        }
+      },
+      "required": [
+        "title",
+        "brandTopScript",
+        "brandMainText",
+        "footerText",
+        "phone",
+        "logoUrl",
+        "logoSize",
+        "backgroundUrl",
+        "backgroundMode",
+        "overlayOpacity",
+        "sectionTitles",
+        "updatedAt",
+        "updatedBy"
+      ]
+    },
+    "MenuItem": {
+      "title": "MenuItem",
+      "description": "Individual pastry or cake item in a menu section with name, price, and sort order.",
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80,
+          "description": "Item display name."
+        },
+        "price": {
+          "type": "number",
+          "description": "Item price in local currency."
+        },
+        "section": {
+          "type": "string",
+          "enum": ["easternRight", "easternMiddle", "easternMixed", "western", "tortes"],
+          "description": "Column/category section key where this item appears."
+        },
+        "sortOrder": {
+          "type": "number",
+          "description": "Numeric sort order within the section."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of last update."
+        }
+      },
+      "required": ["name", "price", "section", "sortOrder", "updatedAt"]
+    },
+    "MenuMedia": {
+      "title": "MenuMedia",
+      "description": "Uploaded compressed image asset (logo or full background) stored separately from compact settings.",
+      "type": "object",
+      "properties": {
+        "dataUrl": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 350000,
+          "description": "Compressed data URL image payload under 350KB."
+        },
+        "mimeType": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 60,
+          "description": "Image MIME type."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of upload."
+        },
+        "updatedBy": {
+          "type": "string",
+          "maxLength": 128,
+          "description": "UID of the admin who uploaded the asset."
+        }
+      },
+      "required": ["dataUrl", "mimeType", "updatedAt", "updatedBy"]
+    },
+    "AdminUser": {
+      "title": "AdminUser",
+      "description": "Granted manager account record for menu administration.",
+      "type": "object",
+      "properties": {
+        "email": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 120,
+          "description": "Admin email address."
+        },
+        "addedBy": {
+          "type": "string",
+          "maxLength": 128,
+          "description": "UID of admin who granted access."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when admin was added."
+        }
+      },
+      "required": ["email", "addedBy", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/menus/{menuId}": {
+      "schema": { "$ref": "#/entities/MenuSettings" },
+      "description": "Stores menu-wide title, branding, contact info, and image configuration."
+    },
+    "/menus/{menuId}/items/{itemId}": {
+      "schema": { "$ref": "#/entities/MenuItem" },
+      "description": "Subcollection of pastry items belonging to a menu."
+    },
+    "/menus/{menuId}/media/{mediaId}": {
+      "schema": { "$ref": "#/entities/MenuMedia" },
+      "description": "Subcollection storing uploaded logo or background image payloads."
+    },
+    "/admins/{userId}": {
+      "schema": { "$ref": "#/entities/AdminUser" },
+      "description": "Authorized manager user records."
+    }
+  }
+}
