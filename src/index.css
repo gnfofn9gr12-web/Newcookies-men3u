@@ -24,7 +24,7 @@
   font-family: 'Playfair Display', Georgia, serif;
 }
 
-/* Print Styles: Ink-friendly bright single-page A4/Letter menu printing */
+/* Print Styles: Exact dark-and-gold single-page A4/Letter menu printing */
 @media print {
   @page {
     size: A4 portrait;
@@ -33,10 +33,12 @@
 
   html,
   body {
-    background: #ffffff !important;
-    color: #240a1e !important;
+    background: #120710 !important;
+    color: #fdf7ea !important;
     -webkit-print-color-adjust: exact !important;
     print-color-adjust: exact !important;
+    -webkit-text-size-adjust: 100% !important;
+    text-size-adjust: 100% !important;
     margin: 0 !important;
     padding: 0 !important;
     width: 100% !important;
@@ -50,8 +52,8 @@
   }
 
   .print-app-shell {
-    background: #ffffff !important;
-    color: #240a1e !important;
+    background: #120710 !important;
+    color: #fdf7ea !important;
     min-height: 0 !important;
     height: auto !important;
     display: block !important;
@@ -73,13 +75,15 @@
   #menu-poster-export {
     width: 100% !important;
     max-width: 100% !important;
-    background: #fffdf8 !important;
-    color: #240a1e !important;
-    border-color: #b5892e !important;
+    background: #1d0919 !important;
+    color: #fdf7ea !important;
+    border-color: #c89d3c !important;
     box-shadow: none !important;
     margin: 0 auto !important;
     break-inside: avoid !important;
     page-break-inside: avoid !important;
+    -webkit-text-size-adjust: 100% !important;
+    text-size-adjust: 100% !important;
   }
 
   /* Original image view: fit strictly within 1 A4/Letter/AirPrint page */
@@ -97,53 +101,42 @@
     width: auto !important;
     max-width: 100% !important;
     height: auto !important;
-    max-height: 235mm !important;
+    max-height: 222mm !important;
     object-fit: contain !important;
     display: block !important;
     margin: 0 auto !important;
   }
 
-  /* Interactive 3-column poster: bright ivory-and-gold theme + visible logo + single-page fit */
+  /* Interactive 3-column poster: exact dark-and-gold hero + 3 columns + 1-page fit */
   .print-menu-poster {
     zoom: var(--print-zoom, 1);
   }
 
-  .print-poster-bg-hide {
-    display: none !important;
+  .print-poster-hero {
+    height: 172px !important;
+    aspect-ratio: auto !important;
+  }
+
+  .print-poster-hero img {
+    height: 172px !important;
+    width: 100% !important;
+    object-fit: cover !important;
+    object-position: top center !important;
   }
 
   .print-poster-frame {
     margin: 4px !important;
-    padding: 5px 8px 6px !important;
-    border-color: #b5892e !important;
-    background: #fffdf8 !important;
-  }
-
-  .print-poster-filigree {
-    width: 34px !important;
-    height: 34px !important;
-    color: #b5892e !important;
+    padding: 4px 8px 5px !important;
   }
 
   .print-poster-header {
-    height: auto !important;
-    min-height: 0 !important;
-    padding-top: 2px !important;
-    padding-bottom: 5px !important;
-    gap: 4px !important;
+    height: 158px !important;
+    min-height: 158px !important;
+    padding-bottom: 0 !important;
   }
 
   .print-poster-title {
-    font-size: 20px !important;
-    color: #3a0f2f !important;
-    text-shadow: none !important;
-    filter: none !important;
-  }
-
-  .print-poster-logo {
-    height: 62px !important;
-    max-height: 62px !important;
-    filter: none !important;
+    font-size: 18px !important;
   }
 
   .print-poster-grid {
@@ -154,61 +147,47 @@
   }
 
   .print-poster-col {
-    background: #ffffff !important;
-    border-color: #c59b3c !important;
     padding: 4px 5px !important;
   }
 
   .print-poster-col-mid {
-    margin-top: 0 !important;
+    margin-top: 16px !important;
   }
 
   .print-poster-col-left {
-    gap: 5px !important;
+    gap: 4px !important;
   }
 
   .print-poster-banner {
     margin-top: 1px !important;
-    margin-bottom: 3px !important;
+    margin-bottom: 2px !important;
     padding-left: 3px !important;
     padding-right: 3px !important;
   }
 
   .print-poster-banner-pill {
-    padding: 1.5px 14px !important;
-    background: #fdf2d6 !important;
-    border-color: #b5892e !important;
-    box-shadow: none !important;
+    padding: 1px 14px !important;
   }
 
   .print-poster-banner-text {
-    font-size: 11.5px !important;
-    color: #3a0f2f !important;
+    font-size: 11px !important;
   }
 
   .print-poster-table-head {
     font-size: 10.5px !important;
-    color: #5b1849 !important;
-    border-bottom-color: #b5892e !important;
     grid-template-columns: 1fr 1px 44px !important;
-  }
-
-  .print-poster-vline {
-    background-color: #d6b66b !important;
   }
 
   .print-poster-row {
     grid-template-columns: 1fr 1px 44px !important;
-    border-bottom: 0.5px solid #f0e6cc !important;
   }
 
   .print-poster-row-text {
-    font-size: 9.8px !important;
-    line-height: 1.24 !important;
-    color: #240a1e !important;
-    padding-top: 1.3px !important;
-    padding-bottom: 1.3px !important;
-    padding-left: 3px !important;
+    font-size: 9.5px !important;
+    line-height: 1.18 !important;
+    padding-top: 1px !important;
+    padding-bottom: 1px !important;
+    padding-left: 2px !important;
     padding-right: 4px !important;
     white-space: nowrap !important;
     overflow: hidden !important;
@@ -216,28 +195,18 @@
   }
 
   .print-poster-divider {
-    margin-top: 4px !important;
-    margin-bottom: 4px !important;
-  }
-
-  .print-poster-divider-diamond {
-    background: #b5892e !important;
-    border-color: #8c6514 !important;
+    margin-top: 3px !important;
+    margin-bottom: 3px !important;
   }
 
   .print-poster-footer {
-    margin-top: 6px !important;
+    margin-top: 5px !important;
     padding-top: 4px !important;
-    gap: 1px !important;
+    gap: 0 !important;
   }
 
   .print-poster-footer-text {
     font-size: 12px !important;
     line-height: 1.2 !important;
-    color: #3a0f2f !important;
-  }
-
-  .print-poster-footer-icon {
-    color: #8c6514 !important;
   }
 }

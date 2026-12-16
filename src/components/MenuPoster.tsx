@@ -144,9 +144,9 @@ export const MenuPoster: React.FC<MenuPosterProps> = ({
       style={{ '--print-zoom': printZoom } as React.CSSProperties}
       className="print-menu-poster relative w-full max-w-[960px] mx-auto overflow-hidden rounded-sm bg-[#1d0919] text-[#fdf7ea] shadow-[0_24px_80px_rgba(0,0,0,0.75)] border-2 border-[#c89d3c]"
     >
-      {/* Full Background Mode Image (hidden in ink-friendly print mode) */}
+      {/* Full Background Mode Image */}
       {settings.backgroundMode === 'full' && (
-        <div className="print-poster-bg-hide absolute inset-0 pointer-events-none">
+        <div className="absolute inset-0 pointer-events-none">
           <img
             src={bgSrc}
             alt="خلفية المنيو"
@@ -169,10 +169,10 @@ export const MenuPoster: React.FC<MenuPosterProps> = ({
         </div>
       )}
 
-      {/* Hero Mode Image (screen/PNG uses crisp pre-cropped 92KB banner; hidden in ink-friendly print mode) */}
+      {/* Hero Mode Image (uses crisp lightweight 92KB banner for default artwork) */}
       {settings.backgroundMode === 'hero' && (
         <div
-          className={`print-poster-hero print-poster-bg-hide absolute top-0 left-0 right-0 pointer-events-none overflow-hidden ${
+          className={`print-poster-hero absolute top-0 left-0 right-0 pointer-events-none overflow-hidden ${
             isDefaultHeroArtwork ? 'aspect-[1752/415]' : 'h-[145px] sm:h-[225px]'
           }`}
         >
@@ -188,15 +188,15 @@ export const MenuPoster: React.FC<MenuPosterProps> = ({
             <>
               {/* Top center fade behind editable title text so baked-in title never peeks through */}
               <div
-                className="absolute top-0 left-[14%] right-[14%] h-[27%]"
+                className="absolute top-0 left-[14%] right-[14%] h-[36%]"
                 style={{
                   background:
-                    'radial-gradient(ellipse 52% 95% at 50% 34%, #1d0919 0%, #1d0919 64%, rgba(29,9,25,0.65) 82%, rgba(29,9,25,0) 100%)',
+                    'radial-gradient(ellipse 56% 96% at 50% 30%, #1d0919 0%, #1d0919 66%, rgba(29,9,25,0.72) 84%, rgba(29,9,25,0) 100%)',
                 }}
               />
               {/* Bottom blend from pastry hero into deep burgundy menu canvas */}
               <div
-                className="absolute inset-x-0 bottom-0 h-[26%]"
+                className="print:hidden absolute inset-x-0 bottom-0 h-[26%]"
                 style={{
                   background:
                     'linear-gradient(to bottom, rgba(29,9,25,0) 0%, rgba(29,9,25,0.65) 60%, #1d0919 100%)',
@@ -204,7 +204,7 @@ export const MenuPoster: React.FC<MenuPosterProps> = ({
               />
               {/* Side fade so outer frame edges match SVG corner filigree cleanly */}
               <div
-                className="absolute inset-0"
+                className="print:hidden absolute inset-0"
                 style={{
                   background:
                     'linear-gradient(to right, #1d0919 0%, rgba(29,9,25,0) 6%, rgba(29,9,25,0) 94%, #1d0919 100%)',
@@ -223,7 +223,7 @@ export const MenuPoster: React.FC<MenuPosterProps> = ({
             </>
           ) : (
             <div
-              className="absolute inset-0"
+              className="print:hidden absolute inset-0"
               style={{
                 background: `linear-gradient(to bottom, rgba(29,9,25,${Math.min(
                   0.7,
@@ -237,10 +237,12 @@ export const MenuPoster: React.FC<MenuPosterProps> = ({
 
       {/* Inner Gold Frame & Corner Filigree */}
       <div className="print-poster-frame relative z-10 m-2 sm:m-3 border border-[#c89d3c]/70 px-3 pt-1 pb-3 sm:px-5 sm:pt-1.5 sm:pb-4">
-        <span className={isDefaultHeroArtwork ? 'hidden print:block' : ''}>
-          <CornerFiligree position="top-right" />
-          <CornerFiligree position="top-left" />
-        </span>
+        {!isDefaultHeroArtwork && (
+          <>
+            <CornerFiligree position="top-right" />
+            <CornerFiligree position="top-left" />
+          </>
+        )}
         <CornerFiligree position="bottom-right" />
         <CornerFiligree position="bottom-left" />
 
@@ -282,22 +284,14 @@ export const MenuPoster: React.FC<MenuPosterProps> = ({
                 />
               </button>
             ) : isDefaultHeroArtwork ? (
-              /* Screen: transparent hit target over baked-in hero logo; Print: crisp visible emblem image */
+              /* Transparent clickable hit target directly over the baked-in New Cookies hero logo */
               <button
                 type="button"
                 onClick={() => onSelectBrandingTarget('logo')}
                 aria-label="تعديل الشعار"
                 title="اضغط لتغيير اللوجو"
-                className="w-[34%] h-[88%] print:w-auto print:h-auto rounded-xl hover:ring-2 hover:ring-[#f4dc8a]/60 transition-all cursor-pointer focus-visible:outline-2 focus-visible:outline-[#f6df8f]"
-              >
-                <span className="hidden print:inline-flex items-center justify-center rounded-2xl border border-[#b5892e] bg-[#240a20] px-2.5 py-0.5 shadow-sm">
-                  <img
-                    src="/assets/new-cookies-logo.png"
-                    alt="New Cookies"
-                    className="print-poster-logo h-[58px] w-auto object-contain"
-                  />
-                </span>
-              </button>
+                className="w-[34%] h-[88%] rounded-xl hover:ring-2 hover:ring-[#f4dc8a]/60 transition-all cursor-pointer focus-visible:outline-2 focus-visible:outline-[#f6df8f]"
+              />
             ) : (
               <button
                 type="button"
@@ -306,9 +300,7 @@ export const MenuPoster: React.FC<MenuPosterProps> = ({
                 title="اضغط لتغيير اللوجو"
                 className="rounded-xl p-1 hover:ring-2 hover:ring-[#f4dc8a]/60 transition-all cursor-pointer focus-visible:outline-2 focus-visible:outline-[#f6df8f]"
               >
-                <span className="print:inline-flex print:items-center print:justify-center print:rounded-2xl print:border print:border-[#b5892e] print:bg-[#240a20] print:px-2.5 print:py-0.5">
-                  <OriginalCroppedLogo sizePx={settings.logoSize} />
-                </span>
+                <OriginalCroppedLogo sizePx={settings.logoSize} />
               </button>
             )}
           </div>
