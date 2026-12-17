@@ -9,7 +9,13 @@ import {
   SlidersHorizontal,
   X,
 } from 'lucide-react';
-import { onAuthStateChanged, signInWithPopup, signOut, type User } from 'firebase/auth';
+import {
+  onAuthStateChanged,
+  signInWithEmailAndPassword,
+  signInWithPopup,
+  signOut,
+  type User,
+} from 'firebase/auth';
 import { toPng } from 'html-to-image';
 import { ManagerDrawer } from './components/ManagerDrawer';
 import { MenuPoster, OriginalCroppedLogo } from './components/MenuPoster';
@@ -18,9 +24,11 @@ import {
   DEFAULT_MENU_ITEMS,
   DEFAULT_MENU_SETTINGS,
   MENU_FIELD_LIMITS,
+  applyItemOrderUpdate,
 } from './data/defaultMenu';
 import { auth, googleProvider } from './firebase';
 import {
+  authorizeAdminAccount,
   checkUserIsAdmin,
   clearGeneratedOriginalInCloud,
   clearMenuMediaInCloud,
@@ -48,6 +56,7 @@ type ViewMode = 'interactive' | 'original';
 export default function App() {
   const [user, setUser] = useState<User | null>(null);
   const [isAdmin, setIsAdmin] = useState(false);
+  const [isCheckingAdmin, setIsCheckingAdmin] = useState(false);
   const [authReady, setAuthReady] = useState(false);
 
   const [cloudSettings, setCloudSettings] = useState<MenuSettingsData>(DEFAULT_MENU_SETTINGS);
@@ -80,6 +89,7 @@ export default function App() {
     const unsubscribe = onAuthStateChanged(auth, async (nextUser) => {
       setUser(nextUser);
       if (nextUser) {
+        setIsCheckingAdmin(true);
         try {
           const adminOk = await checkUserIsAdmin(nextUser);
           setIsAdmin(adminOk);
@@ -91,9 +101,12 @@ export default function App() {
           }
         } catch {
           setIsAdmin(false);
+        } finally {
+          setIsCheckingAdmin(false);
         }
       } else {
         setIsAdmin(false);
+        setIsCheckingAdmin(false);
       }
       setAuthReady(true);
     });
@@ -147,12 +160,27 @@ export default function App() {
   const displayedOriginalUrl =
     activeGeneratedOriginalUrl ?? resolvedBackgroundUrl ?? DEFAULT_MENU_IMAGE;
 
-  const handleSignIn = async () => {
+  const handleSignInWithEmail = async (email: string, password: string) => {
+    await signInWithEmailAndPassword(auth, email.trim(), password);
+  };
+
+  const handleSignInWithGoogle = async () => {
     await signInWithPopup(auth, googleProvider);
   };
 
   const handleSignOut = async () => {
     await signOut(auth);
+  };
+
+  const handleAuthorizeAdmin = async (email: string, password?: string) => {
+    if (!user || !isAdmin) {
+      throw new Error('يجب تسجيل الدخول بحساب مدير مصرح له أولاً.');
+    }
+    return authorizeAdminAccount({
+      email,
+      password,
+      addedByUid: user.uid,
+    });
   };
 
   const handleSaveSettings = async (next: MenuSettingsData) => {
@@ -168,11 +196,7 @@ export default function App() {
       await upsertMenuItemToCloud(item, user.uid, activeSettings, activeItems);
       return;
     }
-    setLocalItems((prev) => {
-      const base = prev ?? activeItems;
-      const exists = base.some((i) => i.id === item.id);
-      return exists ? base.map((i) => (i.id === item.id ? item : i)) : [...base, item];
-    });
+    setLocalItems((prev) => applyItemOrderUpdate(prev ?? activeItems, item).nextItems);
   };
 
   const handleDeleteItem = async (itemId: string) => {
@@ -592,9 +616,12 @@ export default function App() {
         }}
         user={user}
         isAdmin={isAdmin}
+        isCheckingAdmin={isCheckingAdmin}
         authReady={authReady}
-        onSignIn={handleSignIn}
+        onSignInWithEmail={handleSignInWithEmail}
+        onSignInWithGoogle={handleSignInWithGoogle}
         onSignOut={handleSignOut}
+        onAuthorizeAdmin={handleAuthorizeAdmin}
         settings={activeSettings}
         items={activeItems}
         selectedRequest={selectedRequest}

@@ -1,4 +1,5 @@
-import { type User } from 'firebase/auth';
+import { getApps, initializeApp } from 'firebase/app';
+import { createUserWithEmailAndPassword, getAuth, signOut, type User } from 'firebase/auth';
 import {
   collection,
   deleteDoc,
@@ -18,9 +19,12 @@ import {
   DEFAULT_MENU_ITEMS,
   DEFAULT_MENU_SETTINGS,
   MENU_FIELD_LIMITS,
+  applyItemOrderUpdate,
+  normalizeLegacyTenStepSortOrders,
   sanitizeMenuItemInput,
   sanitizeMenuSettingsInput,
 } from '../data/defaultMenu';
+import firebaseConfig from '../../firebase-applet-config.json';
 import { OperationType, db, handleFirestoreError } from '../firebase';
 import type { MenuItemData, MenuSectionKey, MenuSettingsData } from '../types/menu';
 
@@ -35,15 +39,97 @@ export type MenuMediaId = 'logo' | 'background' | 'original';
 const mediaDocRef = (mediaId: MenuMediaId) =>
   doc(db, 'menus', MENU_DOC_ID, 'media', mediaId);
 
+const EMAIL_REGEX = /^[a-z0-9._%+\-]+@[a-z0-9.\-]+\.[a-z]{2,}$/;
+
 export async function checkUserIsAdmin(user: User | null): Promise<boolean> {
-  if (!user || !user.emailVerified) return false;
-  if (user.email === BOOTSTRAP_ADMIN_EMAIL) return true;
-  const path = `admins/${user.uid}`;
+  if (!user) return false;
+  const email = (user.email ?? user.providerData?.[0]?.email ?? '').trim().toLowerCase();
+  if (email === BOOTSTRAP_ADMIN_EMAIL.toLowerCase()) {
+    return true;
+  }
   try {
     const snap = await getDoc(doc(db, 'admins', user.uid));
-    return snap.exists();
+    if (snap.exists()) return true;
   } catch (error) {
-    handleFirestoreError(error, OperationType.GET, path);
+    if (!email) {
+      handleFirestoreError(error, OperationType.GET, `admins/${user.uid}`);
+    }
+  }
+  if (!email || !EMAIL_REGEX.test(email)) return false;
+
+  const invitePath = `adminInvites/${email}`;
+  try {
+    const inviteSnap = await getDoc(doc(db, 'adminInvites', email));
+    return inviteSnap.exists();
+  } catch (error) {
+    handleFirestoreError(error, OperationType.GET, invitePath);
+  }
+}
+
+export async function authorizeAdminAccount(input: {
+  email: string;
+  password?: string;
+  addedByUid: string;
+}): Promise<{ createdAuthUser: boolean }> {
+  const cleanEmail = input.email.trim().toLowerCase();
+  if (!EMAIL_REGEX.test(cleanEmail)) {
+    throw new Error('صيغة البريد الإلكتروني غير صحيحة.');
+  }
+
+  const password = input.password ?? '';
+  if (password && password.length < 6) {
+    throw new Error('كلمة المرور يجب أن تكون 6 أحرف على الأقل.');
+  }
+
+  const inviteRef = doc(db, 'adminInvites', cleanEmail);
+  const existingInvite = await getDoc(inviteRef);
+  if (!existingInvite.exists()) {
+    try {
+      await setDoc(inviteRef, {
+        email: cleanEmail,
+        addedBy: input.addedByUid,
+        createdAt: serverTimestamp(),
+      });
+    } catch (error) {
+      handleFirestoreError(error, OperationType.WRITE, `adminInvites/${cleanEmail}`);
+    }
+  }
+
+  if (!password) {
+    return { createdAuthUser: false };
+  }
+
+  const secondaryApp =
+    getApps().find((app) => app.name === 'adminHelper') ??
+    initializeApp(firebaseConfig, 'adminHelper');
+  const secondaryAuth = getAuth(secondaryApp);
+
+  try {
+    const cred = await createUserWithEmailAndPassword(secondaryAuth, cleanEmail, password);
+    try {
+      await setDoc(doc(db, 'admins', cred.user.uid), {
+        email: cleanEmail,
+        addedBy: input.addedByUid,
+        createdAt: serverTimestamp(),
+      });
+    } finally {
+      await signOut(secondaryAuth);
+    }
+    return { createdAuthUser: true };
+  } catch (error: unknown) {
+    const code =
+      typeof error === 'object' && error !== null && 'code' in error
+        ? String((error as { code?: unknown }).code ?? '')
+        : '';
+    if (code === 'auth/email-already-in-use') {
+      return { createdAuthUser: false };
+    }
+    if (code === 'auth/operation-not-allowed') {
+      throw new Error(
+        'تم تفعيل البريد في القائمة، لكن يجب تفعيل خيار Email/Password من Firebase Console لإنشاء كلمة مرور.'
+      );
+    }
+    throw error;
   }
 }
 
@@ -131,7 +217,7 @@ export function subscribeToMenuItems(
           sortOrder: Number(d.sortOrder ?? 0),
         };
       });
-      onData(items, true);
+      onData(normalizeLegacyTenStepSortOrders(items), true);
     },
     (error) => {
       handleFirestoreError(error, OperationType.LIST, path);
@@ -239,14 +325,41 @@ export async function upsertMenuItemToCloud(
 
   await ensureCloudSeeded(uid, currentSettings, currentItems);
 
-  const path = `menus/${MENU_DOC_ID}/items/${item.id}`;
-  try {
-    await setDoc(itemDocRef(item.id), {
-      ...validated.data,
+  const normalizedItem: MenuItemData = { id: item.id, ...validated.data };
+  const { changedItems } = applyItemOrderUpdate(currentItems, normalizedItem);
+
+  if (changedItems.length <= 1) {
+    const target = changedItems[0] ?? normalizedItem;
+    const path = `menus/${MENU_DOC_ID}/items/${target.id}`;
+    try {
+      await setDoc(itemDocRef(target.id), {
+        name: target.name,
+        price: target.price,
+        section: target.section,
+        sortOrder: target.sortOrder,
+        updatedAt: serverTimestamp(),
+      });
+    } catch (error) {
+      handleFirestoreError(error, OperationType.WRITE, path);
+    }
+    return;
+  }
+
+  const batch = writeBatch(db);
+  for (const changed of changedItems) {
+    batch.set(itemDocRef(changed.id), {
+      name: changed.name,
+      price: changed.price,
+      section: changed.section,
+      sortOrder: changed.sortOrder,
       updatedAt: serverTimestamp(),
     });
+  }
+
+  try {
+    await batch.commit();
   } catch (error) {
-    handleFirestoreError(error, OperationType.WRITE, path);
+    handleFirestoreError(error, OperationType.WRITE, `menus/${MENU_DOC_ID}/items`);
   }
 }
 

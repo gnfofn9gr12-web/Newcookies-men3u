@@ -178,6 +178,30 @@
         }
       },
       "required": ["email", "addedBy", "createdAt"]
+    },
+    "AdminInvite": {
+      "title": "AdminInvite",
+      "description": "Pre-authorized manager email record allowing password-based sign-in before UID creation.",
+      "type": "object",
+      "properties": {
+        "email": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 120,
+          "description": "Lowercase authorized manager email address."
+        },
+        "addedBy": {
+          "type": "string",
+          "maxLength": 128,
+          "description": "UID of admin who authorized this email."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when email was authorized."
+        }
+      },
+      "required": ["email", "addedBy", "createdAt"]
     }
   },
   "firestore": {
@@ -196,6 +220,10 @@
     "/admins/{userId}": {
       "schema": { "$ref": "#/entities/AdminUser" },
       "description": "Authorized manager user records."
+    },
+    "/adminInvites/{emailKey}": {
+      "schema": { "$ref": "#/entities/AdminInvite" },
+      "description": "Authorized manager email records keyed by lowercase email."
     }
   }
 }

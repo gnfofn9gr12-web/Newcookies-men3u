@@ -23,13 +23,21 @@ service cloud.firestore {
       return request.auth != null;
     }
 
-    function isVerified() {
-      return isSignedIn() && request.auth.token.email_verified == true;
+    function isValidEmailKey(emailKey) {
+      return emailKey is string &&
+        emailKey.size() >= 3 &&
+        emailKey.size() <= 120 &&
+        emailKey.matches('^[a-z0-9._%+\\-]+@[a-z0-9.\\-]+\\.[a-z]{2,}$');
     }
 
     function isAdmin() {
-      return isVerified() && (
-        request.auth.token.email == 'gnfofn9gr12@gmail.com' ||
+      return isSignedIn() && (
+        ('email' in request.auth.token &&
+          request.auth.token.email is string &&
+          (
+            request.auth.token.email.lower() == 'gnfofn9gr12@gmail.com' ||
+            exists(/databases/$(database)/documents/adminInvites/$(request.auth.token.email.lower()))
+          )) ||
         exists(/databases/$(database)/documents/admins/$(request.auth.uid))
       );
     }
@@ -104,6 +112,14 @@ service cloud.firestore {
         data.createdAt == request.time;
     }
 
+    function isValidAdminInvite(data, emailKey) {
+      return data.keys().hasAll(['email', 'addedBy', 'createdAt']) &&
+        data.keys().hasOnly(['email', 'addedBy', 'createdAt']) &&
+        data.email is string && data.email == emailKey && data.email.size() >= 3 && data.email.size() <= 120 &&
+        data.addedBy is string && data.addedBy == request.auth.uid && data.addedBy.size() <= 128 &&
+        data.createdAt == request.time;
+    }
+
     // Storefront Menu Settings (Public Get, Admin Write)
     match /menus/{menuId} {
       allow get: if isValidId(menuId);
@@ -142,11 +158,25 @@ service cloud.firestore {
 
     // Admin Users Collection (PII Isolated, Admin-only Management)
     match /admins/{userId} {
-      allow get: if isValidId(userId) && isVerified() && (request.auth.uid == userId || isAdmin());
+      allow get: if isValidId(userId) && isSignedIn() && (request.auth.uid == userId || isAdmin());
       allow list: if false;
       allow create: if isValidId(userId) && isValidAdminUser(incoming()) && isAdmin();
       allow update: if false;
       allow delete: if isValidId(userId) && isAdmin();
+    }
+
+    // Authorized Manager Email Invites (PII Isolated, Admin-only Management)
+    match /adminInvites/{emailKey} {
+      allow get: if isValidEmailKey(emailKey) && isSignedIn() && (
+        ('email' in request.auth.token &&
+          request.auth.token.email is string &&
+          request.auth.token.email.lower() == emailKey) ||
+        isAdmin()
+      );
+      allow list: if false;
+      allow create: if isValidEmailKey(emailKey) && isValidAdminInvite(incoming(), emailKey) && isAdmin();
+      allow update: if false;
+      allow delete: if isValidEmailKey(emailKey) && isAdmin() && emailKey != 'gnfofn9gr12@gmail.com';
     }
   }
 }

@@ -180,14 +180,25 @@ const RAW_SEED_ITEMS: RawSeedItem[] = [
   ['تورتة 60X40', 1350, 'tortes'],
 ];
 
+const sectionCounters: Record<MenuSectionKey, number> = {
+  easternRight: 0,
+  easternMiddle: 0,
+  easternMixed: 0,
+  western: 0,
+  tortes: 0,
+};
+
 export const DEFAULT_MENU_ITEMS: MenuItemData[] = RAW_SEED_ITEMS.map(
-  ([name, price, section], index) => ({
-    id: `item_${String(index + 1).padStart(3, '0')}`,
-    name,
-    price,
-    section,
-    sortOrder: (index + 1) * 10,
-  })
+  ([name, price, section], index) => {
+    sectionCounters[section] += 1;
+    return {
+      id: `item_${String(index + 1).padStart(3, '0')}`,
+      name,
+      price,
+      section,
+      sortOrder: sectionCounters[section],
+    };
+  }
 );
 
 export function formatPrice(price: number): string {
@@ -212,6 +223,21 @@ export function parsePriceInput(raw: string | number): number | null {
   return Math.round(parsed * 100) / 100;
 }
 
+export function parseSortOrderInput(raw: string | number): number | null {
+  if (typeof raw === 'number') {
+    if (!Number.isFinite(raw) || raw < 1 || raw > 10000) return null;
+    return Math.round(raw);
+  }
+  const normalized = raw
+    .replace(/[٠-٩]/g, (d) => String('٠١٢٣٤٥٦٧٨٩'.indexOf(d)))
+    .replace(/[\s,،]/g, '')
+    .trim();
+  if (!normalized || !/^\d+$/.test(normalized)) return null;
+  const parsed = Number(normalized);
+  if (!Number.isFinite(parsed) || parsed < 1 || parsed > 10000) return null;
+  return parsed;
+}
+
 export function clampNumber(value: number, min: number, max: number): number {
   if (!Number.isFinite(value)) return min;
   return Math.min(max, Math.max(min, value));
@@ -221,7 +247,7 @@ export function sanitizeMenuItemInput(input: {
   name: string;
   price: string | number;
   section: MenuSectionKey;
-  sortOrder?: number;
+  sortOrder?: string | number;
 }): { ok: true; data: Omit<MenuItemData, 'id'> } | { ok: false; error: string } {
   const name = input.name.trim();
   if (!name) {
@@ -243,7 +269,18 @@ export function sanitizeMenuItemInput(input: {
     return { ok: false, error: 'القسم المختار غير صالح.' };
   }
 
-  const sortOrder = clampNumber(Math.round(input.sortOrder ?? 100), 0, 10000);
+  let sortOrder = 1;
+  if (input.sortOrder !== undefined) {
+    if (typeof input.sortOrder === 'string') {
+      const parsedOrder = parseSortOrderInput(input.sortOrder);
+      if (parsedOrder === null) {
+        return { ok: false, error: 'يرجى إدخال رقم ترتيب صحيح (يبدأ من 1).' };
+      }
+      sortOrder = parsedOrder;
+    } else {
+      sortOrder = clampNumber(Math.round(input.sortOrder), 0, 10000);
+    }
+  }
 
   return {
     ok: true,
@@ -344,6 +381,99 @@ export function groupItemsBySection(
     }
   }
   return grouped;
+}
+
+export function applyItemOrderUpdate(
+  allItems: MenuItemData[],
+  nextItem: MenuItemData
+): { nextItems: MenuItemData[]; changedItems: MenuItemData[] } {
+  const existingItem = allItems.find((item) => item.id === nextItem.id);
+
+  // Fast path: editing only name or price without changing section or sortOrder
+  if (
+    existingItem &&
+    existingItem.section === nextItem.section &&
+    existingItem.sortOrder === nextItem.sortOrder
+  ) {
+    return {
+      nextItems: allItems.map((item) => (item.id === nextItem.id ? nextItem : item)),
+      changedItems: [nextItem],
+    };
+  }
+
+  const previousById = new Map(allItems.map((item) => [item.id, item]));
+  const updatedById = new Map<string, MenuItemData>();
+
+  const targetOthers = allItems
+    .filter((item) => item.section === nextItem.section && item.id !== nextItem.id)
+    .sort((a, b) => a.sortOrder - b.sortOrder);
+
+  const insertIndex =
+    clampNumber(Math.round(nextItem.sortOrder), 1, targetOthers.length + 1) - 1;
+  const reorderedTarget = [...targetOthers];
+  reorderedTarget.splice(insertIndex, 0, nextItem);
+
+  reorderedTarget.forEach((item, idx) => {
+    updatedById.set(item.id, { ...item, sortOrder: idx + 1 });
+  });
+
+  if (existingItem && existingItem.section !== nextItem.section) {
+    const sourceRemaining = allItems
+      .filter((item) => item.section === existingItem.section && item.id !== nextItem.id)
+      .sort((a, b) => a.sortOrder - b.sortOrder);
+    sourceRemaining.forEach((item, idx) => {
+      updatedById.set(item.id, { ...item, sortOrder: idx + 1 });
+    });
+  }
+
+  const nextItems = allItems
+    .filter((item) => item.id !== nextItem.id)
+    .map((item) => updatedById.get(item.id) ?? item);
+
+  const insertedItem = updatedById.get(nextItem.id) ?? nextItem;
+  nextItems.push(insertedItem);
+
+  const changedItems: MenuItemData[] = [];
+  for (const [id, updated] of updatedById.entries()) {
+    const prev = previousById.get(id);
+    if (
+      !prev ||
+      prev.name !== updated.name ||
+      prev.price !== updated.price ||
+      prev.section !== updated.section ||
+      prev.sortOrder !== updated.sortOrder
+    ) {
+      changedItems.push(updated);
+    }
+  }
+
+  return { nextItems, changedItems };
+}
+
+export function normalizeLegacyTenStepSortOrders(items: MenuItemData[]): MenuItemData[] {
+  if (items.length < 5) return items;
+  const allLegacyTens = items.every(
+    (item) => Number.isFinite(item.sortOrder) && item.sortOrder >= 10 && item.sortOrder % 10 === 0
+  );
+  if (!allLegacyTens) return items;
+
+  const counters: Record<MenuSectionKey, number> = {
+    easternRight: 0,
+    easternMiddle: 0,
+    easternMixed: 0,
+    western: 0,
+    tortes: 0,
+  };
+
+  return [...items]
+    .sort((a, b) => a.sortOrder - b.sortOrder)
+    .map((item) => {
+      counters[item.section] += 1;
+      return {
+        ...item,
+        sortOrder: counters[item.section],
+      };
+    });
 }
 
 export function generateItemId(): string {

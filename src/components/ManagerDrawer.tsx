@@ -1,6 +1,8 @@
 import React, { useEffect, useRef, useState } from 'react';
 import {
   Check,
+  Eye,
+  EyeOff,
   Image as ImageIcon,
   Layers,
   LogIn,
@@ -11,6 +13,7 @@ import {
   Search,
   Trash2,
   Upload,
+  UserPlus,
   X,
 } from 'lucide-react';
 import { type User } from 'firebase/auth';
@@ -22,6 +25,7 @@ import {
   sanitizeMenuItemInput,
   sanitizeMenuSettingsInput,
 } from '../data/defaultMenu';
+import { BOOTSTRAP_ADMIN_EMAIL } from '../services/menuService';
 import type {
   BrandingFocusRequest,
   EditSelectionRequest,
@@ -31,14 +35,57 @@ import type {
 } from '../types/menu';
 import { compressImageFile } from '../utils/imageCompress';
 
+function mapAuthErrorToArabic(err: unknown): string {
+  const code =
+    typeof err === 'object' && err !== null && 'code' in err
+      ? String((err as { code?: unknown }).code ?? '')
+      : '';
+  switch (code) {
+    case 'auth/operation-not-allowed':
+      return 'يرجى تفعيل الدخول بالبريد وكلمة المرور من إعدادات Firebase Console أولاً.';
+    case 'auth/invalid-credential':
+    case 'auth/wrong-password':
+    case 'auth/user-not-found':
+      return 'البريد الإلكتروني أو كلمة المرور غير صحيحة.';
+    case 'auth/invalid-email':
+      return 'صيغة البريد الإلكتروني غير صحيحة.';
+    case 'auth/user-disabled':
+      return 'تم تعطيل هذا الحساب.';
+    case 'auth/too-many-requests':
+      return 'محاولات دخول كثيرة، يرجى الانتظار قليلاً ثم المحاولة.';
+    case 'auth/network-request-failed':
+      return 'تعذر الاتصال بالشبكة، تحقق من الإنترنت.';
+    case 'auth/popup-closed-by-user':
+      return 'تم إغلاق نافذة تسجيل الدخول قبل الإتمام.';
+    default:
+      return err instanceof Error && err.message
+        ? err.message
+        : 'تعذر تسجيل الدخول، تأكد من البيانات وحاول مرة أخرى.';
+  }
+}
+
+const SECTION_ORDER: Record<MenuSectionKey, number> = {
+  easternRight: 0,
+  easternMiddle: 1,
+  easternMixed: 2,
+  western: 3,
+  tortes: 4,
+};
+
 interface ManagerDrawerProps {
   isOpen: boolean;
   onClose: () => void;
   user: User | null;
   isAdmin: boolean;
+  isCheckingAdmin: boolean;
   authReady: boolean;
-  onSignIn: () => Promise<void>;
+  onSignInWithEmail: (email: string, password: string) => Promise<void>;
+  onSignInWithGoogle: () => Promise<void>;
   onSignOut: () => Promise<void>;
+  onAuthorizeAdmin: (
+    email: string,
+    password?: string
+  ) => Promise<{ createdAuthUser: boolean }>;
   settings: MenuSettingsData;
   items: MenuItemData[];
   selectedRequest: EditSelectionRequest | null;
@@ -65,9 +112,12 @@ export const ManagerDrawer: React.FC<ManagerDrawerProps> = ({
   onClose,
   user,
   isAdmin,
+  isCheckingAdmin,
   authReady,
-  onSignIn,
+  onSignInWithEmail,
+  onSignInWithGoogle,
   onSignOut,
+  onAuthorizeAdmin,
   settings,
   items,
   selectedRequest,
@@ -86,6 +136,23 @@ export const ManagerDrawer: React.FC<ManagerDrawerProps> = ({
   const [sectionFilter, setSectionFilter] = useState<MenuSectionKey | 'all'>('all');
   const [itemSearch, setItemSearch] = useState('');
 
+  // Email & password admin sign-in state
+  const [loginEmail, setLoginEmail] = useState('');
+  const [loginPassword, setLoginPassword] = useState('');
+  const [showPassword, setShowPassword] = useState(false);
+  const [authBusy, setAuthBusy] = useState(false);
+  const [authError, setAuthError] = useState<string | null>(null);
+
+  // Add authorized manager form state
+  const [showAddAdminForm, setShowAddAdminForm] = useState(false);
+  const [newAdminEmail, setNewAdminEmail] = useState('');
+  const [newAdminPassword, setNewAdminPassword] = useState('');
+  const [newAdminBusy, setNewAdminBusy] = useState(false);
+  const [newAdminFeedback, setNewAdminFeedback] = useState<{
+    type: 'ok' | 'err';
+    text: string;
+  } | null>(null);
+
   // Add new item state
   const [newName, setNewName] = useState('');
   const [newPrice, setNewPrice] = useState('');
@@ -96,7 +163,7 @@ export const ManagerDrawer: React.FC<ManagerDrawerProps> = ({
   const [editName, setEditName] = useState('');
   const [editPrice, setEditPrice] = useState('');
   const [editSection, setEditSection] = useState<MenuSectionKey>('easternRight');
-  const [editSortOrder, setEditSortOrder] = useState(100);
+  const [editSortOrder, setEditSortOrder] = useState('1');
 
   // Branding & settings draft
   const [draftSettings, setDraftSettings] = useState<MenuSettingsData>(settings);
@@ -145,7 +212,7 @@ export const ManagerDrawer: React.FC<ManagerDrawerProps> = ({
     setEditName(item.name);
     setEditPrice(String(item.price));
     setEditSection(item.section);
-    setEditSortOrder(item.sortOrder);
+    setEditSortOrder(String(item.sortOrder));
     focusItemEditor();
   }, [isOpen, selectedRequest]);
 
@@ -204,7 +271,7 @@ export const ManagerDrawer: React.FC<ManagerDrawerProps> = ({
       name: newName,
       price: newPrice,
       section: newSection,
-      sortOrder: Math.min(10000, maxSort + 10),
+      sortOrder: Math.min(10000, maxSort + 1),
     });
 
     if (!validated.ok) {
@@ -228,12 +295,78 @@ export const ManagerDrawer: React.FC<ManagerDrawerProps> = ({
     }
   };
 
+  const handleEmailSignInSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    const cleanEmail = loginEmail.trim();
+    if (!cleanEmail) {
+      setAuthError('يرجى إدخال البريد الإلكتروني.');
+      return;
+    }
+    if (!loginPassword) {
+      setAuthError('يرجى إدخال كلمة المرور.');
+      return;
+    }
+
+    setAuthBusy(true);
+    setAuthError(null);
+    try {
+      await onSignInWithEmail(cleanEmail, loginPassword);
+      setLoginPassword('');
+    } catch (err) {
+      setAuthError(mapAuthErrorToArabic(err));
+    } finally {
+      setAuthBusy(false);
+    }
+  };
+
+  const handleAuthorizeAdminSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    const cleanEmail = newAdminEmail.trim().toLowerCase();
+    if (!cleanEmail) {
+      setNewAdminFeedback({ type: 'err', text: 'يرجى إدخال البريد الإلكتروني للمدير.' });
+      return;
+    }
+
+    setNewAdminBusy(true);
+    setNewAdminFeedback(null);
+    try {
+      const res = await onAuthorizeAdmin(cleanEmail, newAdminPassword);
+      setNewAdminEmail('');
+      setNewAdminPassword('');
+      setNewAdminFeedback({
+        type: 'ok',
+        text: res.createdAuthUser
+          ? `تم إنشاء وتفعيل حساب المدير (${cleanEmail}) بنجاح.`
+          : `تم تصريح البريد (${cleanEmail}) للحفظ بنجاح.`,
+      });
+    } catch (err) {
+      setNewAdminFeedback({
+        type: 'err',
+        text: mapAuthErrorToArabic(err),
+      });
+    } finally {
+      setNewAdminBusy(false);
+    }
+  };
+
+  const handleGoogleSignInClick = async () => {
+    setAuthBusy(true);
+    setAuthError(null);
+    try {
+      await onSignInWithGoogle();
+    } catch (err) {
+      setAuthError(mapAuthErrorToArabic(err));
+    } finally {
+      setAuthBusy(false);
+    }
+  };
+
   const handleStartEdit = (item: MenuItemData) => {
     setEditingId(item.id);
     setEditName(item.name);
     setEditPrice(String(item.price));
     setEditSection(item.section);
-    setEditSortOrder(item.sortOrder);
+    setEditSortOrder(String(item.sortOrder));
     focusItemEditor();
   };
 
@@ -364,7 +497,11 @@ export const ManagerDrawer: React.FC<ManagerDrawerProps> = ({
         ? item.name.toLowerCase().includes(itemSearch.trim().toLowerCase())
         : true
     )
-    .sort((a, b) => a.sortOrder - b.sortOrder);
+    .sort(
+      (a, b) =>
+        SECTION_ORDER[a.section] - SECTION_ORDER[b.section] ||
+        a.sortOrder - b.sortOrder
+    );
 
   return (
     <aside
@@ -392,65 +529,229 @@ export const ManagerDrawer: React.FC<ManagerDrawerProps> = ({
 
       {/* Firebase Auth & Cloud Status Bar */}
       <div className="px-5 py-3 bg-[#140712] border-b border-[#d4af37]/20 space-y-2">
-        {!authReady ? (
-          <p className="text-xs text-[#e8d9be]/70">جاري التحقق من اتصال Firebase...</p>
+        {!authReady || isCheckingAdmin ? (
+          <p className="text-xs text-[#e8d9be]/70">
+            {authReady ? 'جاري التحقق من صلاحيات المدير...' : 'جاري التحقق من اتصال Firebase...'}
+          </p>
         ) : user && isAdmin ? (
-          <div className="flex items-center justify-between gap-2">
-            <div className="min-w-0">
-              <p className="text-xs font-bold text-[#9de3b4] truncate">
-                متصل بـ Firebase ({user.email})
-              </p>
-              <p className="text-[11px] text-[#e8d9be]/65">
-                أي تعديل يُحفظ مباشرة في قاعدة البيانات
-              </p>
+          <div className="space-y-2.5">
+            <div className="flex items-center justify-between gap-2">
+              <div className="min-w-0">
+                <p className="text-xs font-bold text-[#9de3b4] truncate">
+                  متصل بـ Firebase ({user.email})
+                </p>
+                <p className="text-[11px] text-[#e8d9be]/65">
+                  أي تعديل يُحفظ مباشرة في قاعدة البيانات
+                </p>
+              </div>
+              <div className="flex items-center gap-1.5 shrink-0">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setShowAddAdminForm((prev) => !prev);
+                    setNewAdminFeedback(null);
+                  }}
+                  className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-[#d4af37]/35 text-[11px] font-semibold text-[#f6df8f] hover:bg-[#d4af37]/10 whitespace-nowrap cursor-pointer"
+                >
+                  <UserPlus className="w-3.5 h-3.5" />
+                  <span>إضافة مدير</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => void onSignOut()}
+                  className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-white/15 text-xs text-[#e8d9be] hover:bg-white/10 whitespace-nowrap cursor-pointer"
+                >
+                  <LogOut className="w-3.5 h-3.5" />
+                  <span>خروج</span>
+                </button>
+              </div>
             </div>
-            <button
-              type="button"
-              onClick={() => void onSignOut()}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-white/15 text-xs text-[#e8d9be] hover:bg-white/10 whitespace-nowrap shrink-0 cursor-pointer"
-            >
-              <LogOut className="w-3.5 h-3.5" />
-              <span>خروج</span>
-            </button>
+
+            {showAddAdminForm && (
+              <form
+                onSubmit={handleAuthorizeAdminSubmit}
+                noValidate
+                className="p-2.5 rounded-lg bg-[#220d1f] border border-[#d4af37]/30 space-y-2"
+              >
+                <p className="text-[11px] font-semibold text-[#f6df8f]">
+                  تفعيل بريد مدير آخر للحفظ
+                </p>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5">
+                  <input
+                    type="email"
+                    dir="ltr"
+                    aria-label="بريد المدير الجديد"
+                    placeholder="manager@example.com"
+                    value={newAdminEmail}
+                    onChange={(e) => setNewAdminEmail(e.target.value)}
+                    className="w-full rounded-md bg-[#140712] border border-[#d4af37]/30 px-2.5 py-1.5 text-xs text-white placeholder:text-white/30 focus:border-[#d4af37] focus:outline-none"
+                  />
+                  <input
+                    type="password"
+                    dir="ltr"
+                    aria-label="كلمة مرور المدير الجديد"
+                    placeholder="كلمة مرور (اختياري)"
+                    value={newAdminPassword}
+                    onChange={(e) => setNewAdminPassword(e.target.value)}
+                    className="w-full rounded-md bg-[#140712] border border-[#d4af37]/30 px-2.5 py-1.5 text-xs text-white placeholder:text-white/30 focus:border-[#d4af37] focus:outline-none"
+                  />
+                </div>
+                {newAdminFeedback && (
+                  <p
+                    role="status"
+                    className={`text-[11px] rounded px-2 py-1 border ${
+                      newAdminFeedback.type === 'ok'
+                        ? 'bg-emerald-950/60 border-emerald-500/40 text-emerald-200'
+                        : 'bg-rose-950/60 border-rose-500/40 text-rose-200'
+                    }`}
+                  >
+                    {newAdminFeedback.text}
+                  </p>
+                )}
+                <div className="flex items-center justify-end gap-2">
+                  <button
+                    type="button"
+                    onClick={() => setShowAddAdminForm(false)}
+                    className="px-2.5 py-1 rounded text-[11px] text-[#e8d9be]/75 hover:text-white cursor-pointer"
+                  >
+                    إلغاء
+                  </button>
+                  <button
+                    type="submit"
+                    disabled={newAdminBusy}
+                    className="px-3 py-1 rounded-md bg-[#d4af37] text-[#180816] text-[11px] font-bold hover:bg-[#e5c14a] disabled:opacity-50 cursor-pointer"
+                  >
+                    {newAdminBusy ? 'جاري التفعيل...' : 'تفعيل الحساب'}
+                  </button>
+                </div>
+              </form>
+            )}
           </div>
         ) : user && !isAdmin ? (
-          <div className="flex items-center justify-between gap-2">
-            <div className="min-w-0">
+          <div className="space-y-2">
+            <div className="min-w-0 space-y-0.5">
               <p className="text-xs font-bold text-amber-300 truncate">
-                حساب غير مصرح له بالحفظ ({user.email})
+                حساب غير مصرح له بالحفظ ({user.email || user.uid})
               </p>
-              <p className="text-[11px] text-[#e8d9be]/65">
-                التعديلات الحالية للمعاينة والتنزيل محلياً فقط
+              <p className="text-[11px] text-[#e8d9be]/75 leading-relaxed">
+                للتصريح لهذا الحساب: سجّل أولاً بالبريد الرئيسي{' '}
+                <span dir="ltr" className="font-semibold text-[#f6df8f]">
+                  {BOOTSTRAP_ADMIN_EMAIL}
+                </span>{' '}
+                أو عبر زر Google أدناه، ثم اضغط «إضافة مدير» لتفعيله.
               </p>
             </div>
-            <button
-              type="button"
-              onClick={() => void onSignOut()}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-white/15 text-xs text-[#e8d9be] hover:bg-white/10 whitespace-nowrap shrink-0 cursor-pointer"
-            >
-              <LogOut className="w-3.5 h-3.5" />
-              <span>تبديل</span>
-            </button>
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                disabled={authBusy}
+                onClick={() => void handleGoogleSignInClick()}
+                className="flex-1 inline-flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#d4af37] text-[#180816] text-xs font-bold hover:bg-[#e5c14a] disabled:opacity-50 whitespace-nowrap cursor-pointer"
+              >
+                <LogIn className="w-3.5 h-3.5" />
+                <span>دخول بحساب Google الرئيسي</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => void onSignOut()}
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-white/15 text-xs text-[#e8d9be] hover:bg-white/10 whitespace-nowrap shrink-0 cursor-pointer"
+              >
+                <LogOut className="w-3.5 h-3.5" />
+                <span>خروج</span>
+              </button>
+            </div>
           </div>
         ) : (
-          <div className="flex items-center justify-between gap-2">
-            <div className="min-w-0">
+          <form onSubmit={handleEmailSignInSubmit} noValidate className="space-y-2">
+            <div className="flex items-center justify-between gap-2">
               <p className="text-xs font-semibold text-[#f6df8f]">
-                وضع المعاينة المحلية
+                تسجيل دخول المدير
               </p>
-              <p className="text-[11px] text-[#e8d9be]/70">
-                سجّل دخول بحساب المدير لحفظ التعديلات في Firebase
-              </p>
+              <span className="text-[11px] text-[#e8d9be]/60">
+                بالبريد وكلمة المرور
+              </span>
             </div>
-            <button
-              type="button"
-              onClick={() => void onSignIn()}
-              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-[#d4af37] text-[#180816] text-xs font-bold hover:bg-[#e5c14a] transition-colors whitespace-nowrap shrink-0 cursor-pointer"
-            >
-              <LogIn className="w-3.5 h-3.5" />
-              <span>دخول Google</span>
-            </button>
-          </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+              <label className="block text-[11px] text-[#e8d9be]/80">
+                البريد الإلكتروني
+                <input
+                  type="email"
+                  dir="ltr"
+                  autoComplete="email"
+                  placeholder="admin@example.com"
+                  value={loginEmail}
+                  onChange={(e) => {
+                    setLoginEmail(e.target.value);
+                    if (authError) setAuthError(null);
+                  }}
+                  className="mt-1 w-full rounded-lg bg-[#220d1f] border border-[#d4af37]/30 px-2.5 py-1.5 text-xs text-white placeholder:text-white/30 focus:border-[#d4af37] focus:outline-none"
+                />
+              </label>
+
+              <div className="block text-[11px] text-[#e8d9be]/80">
+                <label htmlFor="admin-login-password" className="block">
+                  كلمة المرور
+                </label>
+                <div className="relative mt-1">
+                  <input
+                    id="admin-login-password"
+                    type={showPassword ? 'text' : 'password'}
+                    dir="ltr"
+                    autoComplete="current-password"
+                    placeholder="••••••••"
+                    value={loginPassword}
+                    onChange={(e) => {
+                      setLoginPassword(e.target.value);
+                      if (authError) setAuthError(null);
+                    }}
+                    className="w-full rounded-lg bg-[#220d1f] border border-[#d4af37]/30 pl-8 pr-2.5 py-1.5 text-xs text-white placeholder:text-white/30 focus:border-[#d4af37] focus:outline-none"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setShowPassword((prev) => !prev)}
+                    aria-label={showPassword ? 'إخفاء كلمة المرور' : 'إظهار كلمة المرور'}
+                    className="absolute left-2 top-1/2 -translate-y-1/2 text-[#e8d9be]/60 hover:text-white cursor-pointer"
+                  >
+                    {showPassword ? (
+                      <EyeOff className="w-3.5 h-3.5" />
+                    ) : (
+                      <Eye className="w-3.5 h-3.5" />
+                    )}
+                  </button>
+                </div>
+              </div>
+            </div>
+
+            {authError && (
+              <p
+                role="alert"
+                className="text-[11px] text-rose-200 bg-rose-950/60 border border-rose-500/40 rounded-md px-2.5 py-1.5"
+              >
+                {authError}
+              </p>
+            )}
+
+            <div className="flex items-center gap-2">
+              <button
+                type="submit"
+                disabled={authBusy}
+                className="flex-1 inline-flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#d4af37] text-[#180816] text-xs font-bold hover:bg-[#e5c14a] disabled:opacity-50 transition-colors whitespace-nowrap cursor-pointer"
+              >
+                <LogIn className="w-3.5 h-3.5" />
+                <span>{authBusy ? 'جاري الدخول...' : 'تسجيل الدخول'}</span>
+              </button>
+
+              <button
+                type="button"
+                disabled={authBusy}
+                onClick={() => void handleGoogleSignInClick()}
+                className="inline-flex items-center justify-center px-2.5 py-1.5 rounded-lg border border-[#d4af37]/35 text-[11px] font-semibold text-[#e8d9be] hover:bg-white/10 disabled:opacity-50 whitespace-nowrap shrink-0 cursor-pointer"
+              >
+                حساب Google
+              </button>
+            </div>
+          </form>
         )}
       </div>
 
@@ -556,11 +857,10 @@ export const ManagerDrawer: React.FC<ManagerDrawerProps> = ({
                     <label className="block text-xs text-[#e8d9be]/85">
                       الترتيب
                       <input
-                        type="number"
-                        min={0}
-                        max={10000}
+                        type="text"
+                        inputMode="numeric"
                         value={editSortOrder}
-                        onChange={(e) => setEditSortOrder(Number(e.target.value))}
+                        onChange={(e) => setEditSortOrder(e.target.value)}
                         className="mt-1 w-full rounded-lg bg-[#140712] border border-[#d4af37]/30 px-3 py-2 text-sm text-white tabular-nums focus:border-[#d4af37] focus:outline-none"
                       />
                     </label>
@@ -717,8 +1017,13 @@ export const ManagerDrawer: React.FC<ManagerDrawerProps> = ({
                         onClick={() => handleStartEdit(item)}
                         className="flex-1 flex items-center justify-between gap-2 text-right cursor-pointer min-w-0"
                       >
-                        <span className="text-xs font-semibold text-[#fdf7ea] truncate">
-                          {item.name}
+                        <span className="inline-flex items-center gap-1.5 min-w-0">
+                          <span className="text-[11px] font-bold text-[#d4af37]/75 tabular-nums shrink-0">
+                            {item.sortOrder}.
+                          </span>
+                          <span className="text-xs font-semibold text-[#fdf7ea] truncate">
+                            {item.name}
+                          </span>
                         </span>
                         <span className="text-xs font-bold text-[#f6df8f] tabular-nums shrink-0">
                           {item.price}
